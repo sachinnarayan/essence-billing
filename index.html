@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.6.1">
+<meta name="app-version" content="2.7.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -210,7 +210,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="12" y="2" width="10" height="6" rx="2" fill="#ff8db5"/><path d="M10 10h14l2 5v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V15z" fill="#b8205a"/><rect x="11" y="17" width="12" height="8" rx="1.5" fill="#fff"/><path d="M13 21h8" stroke="#b8205a" stroke-width="1.6"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.6</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.7</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -415,9 +415,9 @@ function changed(c){
 }
 
 /* ---------- nav / render ---------- */
-function navOK(n){if(n[0]==="cocheck"&&!multi())return false;if(n[2]==="@admin")return S.admin;if(n[2])return can(n[2]);return true}
+function navOK(n){if(n[0]==="cocheck")return false;if(n[2]==="@admin")return S.admin;if(n[2])return can(n[2]);return true}
 function renderNav(){
- if(S.status==="ok"){let v=S.co;if(!v){try{v=localStorage.getItem("essence_co")||""}catch(e){}}if(v!=="all"&&!coById(v))v=multi()?"all":cos()[0].id;if(v==="all"&&!multi())v=cos()[0].id;if(v!==S.co){S.co=v;refilter();compute()}}
+ if(S.status==="ok"){let v=S.co;if(!v){try{v=localStorage.getItem("essence_co")||""}catch(e){}}if(v==="all"||!coById(v))v=cos()[0].id;if(v!==S.co){S.co=v;refilter();compute()}}
  const cw=$("#cosw");if(cw)cw.innerHTML=coSwitch();if(S.status==="ok"){const bn=$("#bizname");if(bn)bn.textContent=multi()&&S.co==="all"?"All companies":ST().name}
  $("#nav").innerHTML=S.status==="ok"?navHTML():"";
  $("#who").innerHTML=S.status==="ok"&&S.offline?`<div class="small" style="margin-bottom:8px;opacity:.85">Offline copy: data is saved in this browser on this computer only.</div><div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s" data-a="bkup" style="background:transparent;color:inherit;border-color:var(--line)">Backup</button><label class="btn s" style="background:transparent;color:inherit;border-color:var(--line)">Restore<input type="file" accept=".json,application/json,text/plain" id="restorefile" hidden></label></div><b>Owner</b>Admin`:S.status==="ok"?`<b>${esc(S.me&&S.me.name||S.myName||"You")}</b>${S.admin?"Admin":"Staff"}${S.owner?" · owner":""}`:"";
@@ -852,10 +852,10 @@ function vPurchases(){
 }
 function newPur(){S.pur={partyId:"",billNo:"",date:today(),lines:[],paid:"",mode:"Cash",notes:"",q:""}}
 function vPurchaseForm(){
- const p=S.pur;if(p.coId===undefined)p.coId=S.co!=="all"?S.co:"";const sups=S.d.parties.filter(x=>x.type==="supplier").sort((a,b)=>a.name.localeCompare(b.name));
+ const p=S.pur;p.coId=S.co;const sups=S.d.parties.filter(x=>x.type==="supplier").sort((a,b)=>a.name.localeCompare(b.name));
  return `<div class="top"><h1>New purchase</h1><div class="acts"><button class="btn" data-go="purchases">Back to purchases</button></div></div>
  <div class="billgrid"><section class="card">
- <div class="billhead">${multi()?`<label class="f">Bill is in the name of<select data-pco="1" style="font-weight:700;border:2px solid var(--acc)"><option value="">— choose company —</option>${cos().map(c=>`<option value="${esc(c.id)}" ${p.coId===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>`:""}<label class="f">Supplier<span style="display:flex;gap:6px"><select data-p="partyId"><option value="">— choose supplier —</option>${sups.map(c=>`<option value="${esc(c.id)}" ${p.partyId===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>${can("parties")?`<button class="btn s" data-a="newparty" data-v="supplier" style="min-height:40px">+</button>`:""}</span></label>
+ <div class="billhead">${false?`<label class="f">Bill is in the name of<select data-pco="1" style="font-weight:700;border:2px solid var(--acc)"><option value="">— choose company —</option>${cos().map(c=>`<option value="${esc(c.id)}" ${p.coId===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>`:""}<label class="f">Supplier<span style="display:flex;gap:6px"><select data-p="partyId"><option value="">— choose supplier —</option>${sups.map(c=>`<option value="${esc(c.id)}" ${p.partyId===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>${can("parties")?`<button class="btn s" data-a="newparty" data-v="supplier" style="min-height:40px">+</button>`:""}</span></label>
  <label class="f">Supplier bill no.<input data-p="billNo" value="${esc(p.billNo)}"></label><label class="f">Bill date<input type="date" data-p="date" value="${esc(p.date)}"></label></div>
  <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="pq" placeholder="Search product to add, then Enter" autocomplete="off"><div class="sugg" id="psugg" hidden></div></div>
  <div id="plines"></div></section>
@@ -1840,7 +1840,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.6.1";
+const APP_VERSION="2.7.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -1976,6 +1976,26 @@ Object.assign(A,{
 });
 {const _vs2=vSetup;vSetup=()=>_vs2()+(S.admin?`<div class="card" style="margin-top:14px"><h2>Backup &amp; restore</h2><p class="small muted" style="margin-top:0">Save all data to a file (keep it on a pen drive or Google Drive), or load a backup from another computer or the older app.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn i" data-a="bkup">⬇ Download backup</button><label class="btn g">⬆ Restore from backup file<input type="file" accept=".json,application/json,text/plain" id="restorefile2" hidden></label></div></div>`:"")}
 document.addEventListener("change",e=>{if(e.target.id!=="restorefile2"&&e.target.id!=="restorefile")return;e.stopImmediatePropagation();const f=e.target.files[0];e.target.value="";if(f)restoreModal(f)},true);
+
+
+/* ---- v2.7: each company is a fully separate book (own customers, products, stock, bills, accounts, GST) ---- */
+TXC.push("products","parties");
+const CO_COL=["#c2185b","#0f766e","#4338ca","#b45309"];
+const coColor=id=>{const L=cos();const k=Math.max(0,L.findIndex(c=>c.id===id));return (L[k]&&L[k].color)||CO_COL[k%CO_COL.length]};
+coSwitch=function(){if(S.status!=="ok"||!multi())return S.admin&&S.status==="ok"?`<div style="padding:0 4px"><button class="btn s" style="width:100%" data-a="comanage">⚙ Add second company</button></div>`:"";
+ return `<div style="padding:0 4px"><label class="small" style="color:var(--mut);display:block;margin-bottom:4px">Company (separate books)</label><select id="cosel" style="font-weight:700;border:2px solid var(--acc)">${cos().map(c=>`<option value="${esc(c.id)}" ${S.co===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}${S.admin?`<option value="__manage">⚙ Manage companies…</option>`:""}</select></div>`};
+billCoBar=()=>"";decorateCart=()=>{};coSplitCard=()=>"";
+saveBillMulti=async function(view,orig){S.coCtx=curCo();try{return await orig(view)}finally{S.coCtx=null}};
+A.comanage=()=>coForm();
+A.openco=b=>{S._coChosen=true;setCo(b.dataset.v);go("dash")};
+{const _r3=render;render=function(...a){
+ if(S.status==="ok"&&multi()){const c=coColor(S.co);const r=document.documentElement.style;r.setProperty("--acc",c);r.setProperty("--acc2",`color-mix(in srgb, ${c} 12%, white)`)}
+ if(S.status==="ok"&&multi()&&!S._coChosen){renderNav();$("#main").innerHTML=`<div class="center"><div style="width:min(720px,100%)"><h1 style="text-align:center;margin-bottom:6px">Which company do you want to open?</h1><p class="muted" style="text-align:center;margin-top:0">Each company has its own customers, products, stock, bills, accounts and GST.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:18px">${cos().map(c=>`<button class="card" data-a="openco" data-v="${esc(c.id)}" style="cursor:pointer;text-align:left;border:2px solid ${coColor(c.id)};padding:22px;font:inherit;color:inherit"><div style="width:44px;height:44px;border-radius:12px;background:${coColor(c.id)};color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;margin-bottom:12px">${esc(coShort(c.id).slice(0,3))}</div><b style="font-size:20px;display:block">${esc(c.name)}</b><span class="muted small">${esc(c.gstin||"GSTIN not set")}</span></button>`).join("")}</div></div></div>`;return}
+ _r3.apply(this,a);
+ if(S.status==="ok"&&multi()){const c=coById(S.co)||{};$("#main").insertAdjacentHTML("afterbegin",`<div style="display:flex;align-items:center;gap:10px;margin:-6px 0 14px;padding:8px 14px;border-radius:10px;background:var(--acc);color:#fff;font-weight:700"><span>● ${esc(c.name||"")}</span><span style="opacity:.85;font-weight:500;font-size:13px">${esc(c.gstin||"")}</span><span style="margin-left:auto;font-size:13px;font-weight:500;opacity:.9">Separate books · switch at top-left</span></div>`)}
+}}
+document.addEventListener("change",e=>{if(e.target.id==="cosel"&&e.target.value!=="__manage")S._coChosen=true},true);
 
 if(!S.pur)newPur();
 init();
