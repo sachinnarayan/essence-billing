@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.3.0">
+<meta name="app-version" content="2.4.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,6 +22,26 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+/* v2.4 colour system: brand = main action, green = money in, amber = money out, blue = view/export, red = delete/cancel */
+:root{--info:light-dark(#1d5fc4,#8db8ff);--infobg:light-dark(#e7f0ff,#16233a)}
+.btn{transition:background .15s,border-color .15s,transform .05s;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.btn:active{transform:translateY(1px)}
+.btn.p{box-shadow:0 2px 6px color-mix(in srgb,var(--acc) 35%,transparent)}
+.btn.p:hover{filter:brightness(1.07)}
+.btn.g{background:var(--ok);border-color:var(--ok);color:#fff}.btn.g:hover{filter:brightness(1.08)}
+.btn.o{background:var(--warn);border-color:var(--warn);color:#fff}.btn.o:hover{filter:brightness(1.08)}
+.btn.i{background:var(--infobg);border-color:color-mix(in srgb,var(--info) 35%,transparent);color:var(--info)}.btn.i:hover{border-color:var(--info)}
+.btn.d{background:var(--badbg);border-color:color-mix(in srgb,var(--bad) 30%,transparent);color:var(--bad)}.btn.d:hover{border-color:var(--bad)}
+.kpi{border-left:4px solid var(--line)}
+.kpi.k-ok{border-left-color:var(--ok)}.kpi.k-w{border-left-color:var(--warn)}.kpi.k-b{border-left-color:var(--bad)}.kpi.k-i{border-left-color:var(--info)}
+.kpi.hi{border-left-color:color-mix(in srgb,#000 25%,var(--acc))}
+th{background:var(--chip)}th:first-child{border-top-left-radius:8px}th:last-child{border-top-right-radius:8px}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--chip) 45%,transparent)}
+.card h2{display:flex;align-items:center;gap:8px}.card h2::before{content:"";width:4px;height:18px;border-radius:3px;background:var(--acc);flex:none}
+.tabs button.on{box-shadow:inset 0 -3px 0 var(--acc),0 1px 2px rgba(0,0,0,.08);color:var(--acc)}
+.banner{border-left:4px solid var(--warn)}.banner.info{border-left-color:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin:-6px 0 12px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
 .ngrp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.5;padding:12px 12px 4px;font-weight:700}
 #nav a svg{flex:none;opacity:.9}
 mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
@@ -168,7 +188,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="12" y="2" width="10" height="6" rx="2" fill="#ff8db5"/><path d="M10 10h14l2 5v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V15z" fill="#b8205a"/><rect x="11" y="17" width="12" height="8" rx="1.5" fill="#fff"/><path d="M13 21h8" stroke="#b8205a" stroke-width="1.6"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.3</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.4</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -1798,7 +1818,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.3.0";
+const APP_VERSION="2.4.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -1873,6 +1893,19 @@ Object.assign(A,{
 });
 {const f=A.saveparty;A.saveparty=async(b,e)=>{S._created=[];await f(b,e);if(S._pickNewCust&&!$("#modal").classList.contains("on")){S._pickNewCust=false;const c=(S._created||[]).find(x=>x.c==="parties");if(c&&S.bill){S.bill.partyId=c.id;S.bill.custq=""}if(S.view==="bill")render()}}}
 {const _vb=vBill;vBill=()=>{const h=_vb();return h.replace(/<label class="f">Customer<span[\s\S]*?<\/span><\/label>/,custBox())}}
+
+
+/* ---- v2.4: colour buttons and KPI cards by meaning ---- */
+const BTN_G=["recpay","savepay:in","paymodal:in"],BTN_O=["savepay:out","paymodal:out","expmodal","saveexp","exppaid","saveexppaid","cctr"],BTN_I=["xlrep","tally","accpack","g1xl","g3bxl","pdf","thermal","bkup","xlledger","ledger","openinv","openpur","g2b"],BTN_D=["delexp","delpay","delentry","cancelinv","delparty","clearbill","delsample"];
+function paint(root){
+ for(const b of (root||document).querySelectorAll(".btn[data-a]")){const a=b.dataset.a,k=a+":"+(b.dataset.v||"");const t=(b.textContent||"").trim();
+  let c="";if(BTN_D.includes(a))c="d";else if(BTN_G.includes(a)||BTN_G.includes(k)||(a==="paymodal"&&/^\+?\s*Receive/.test(t)))c="g";else if(BTN_O.includes(a)||BTN_O.includes(k)||(a==="paymodal"&&/^\+?\s*Pay/.test(t))||(a==="newentry"&&/EMI/.test(t)))c="o";else if(BTN_I.includes(a))c="i";
+  if(c){b.classList.remove("p","g","o","i","d");b.classList.add(c)}}
+ for(const k of (root||document).querySelectorAll(".kpi:not(.hi)")){const t=((k.querySelector("span")||{}).textContent||"").toLowerCase();
+  const c=/not yet due/.test(t)?"k-ok":/61|91/.test(t)?"k-b":/owe|collect|receive|late|due|credit today|unpaid/.test(t)&&!/received/.test(t)?"k-w":/to pay|paid out|expense|loss|loans outstanding|tax differs|missing|hasn't/.test(t)?"k-b":/profit|received|in\b|matched|margin|cash in/.test(t)?"k-ok":/gst|stock|batch|bills|month|today|opening|days/.test(t)?"k-i":"";
+  k.classList.remove("k-ok","k-w","k-b","k-i");if(c)k.classList.add(c)}
+}
+{const _r=render;render=function(...a){_r.apply(this,a);paint($("#main"))};const _m=modal;modal=function(...a){_m.apply(this,a);paint($("#modal"))};}
 
 if(!S.pur)newPur();
 init();
