@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.6.0">
+<meta name="app-version" content="2.6.1">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -420,7 +420,7 @@ function renderNav(){
  if(S.status==="ok"){let v=S.co;if(!v){try{v=localStorage.getItem("essence_co")||""}catch(e){}}if(v!=="all"&&!coById(v))v=multi()?"all":cos()[0].id;if(v==="all"&&!multi())v=cos()[0].id;if(v!==S.co){S.co=v;refilter();compute()}}
  const cw=$("#cosw");if(cw)cw.innerHTML=coSwitch();if(S.status==="ok"){const bn=$("#bizname");if(bn)bn.textContent=multi()&&S.co==="all"?"All companies":ST().name}
  $("#nav").innerHTML=S.status==="ok"?navHTML():"";
- $("#who").innerHTML=S.status==="ok"&&S.offline?`<div class="small" style="margin-bottom:8px;opacity:.85">Offline copy: data is saved in this browser on this computer only.</div><div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s" data-a="bkup" style="background:transparent;color:inherit;border-color:var(--line)">Backup</button><label class="btn s" style="background:transparent;color:inherit;border-color:var(--line)">Restore<input type="file" accept=".json" id="restorefile" hidden></label></div><b>Owner</b>Admin`:S.status==="ok"?`<b>${esc(S.me&&S.me.name||S.myName||"You")}</b>${S.admin?"Admin":"Staff"}${S.owner?" · owner":""}`:"";
+ $("#who").innerHTML=S.status==="ok"&&S.offline?`<div class="small" style="margin-bottom:8px;opacity:.85">Offline copy: data is saved in this browser on this computer only.</div><div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s" data-a="bkup" style="background:transparent;color:inherit;border-color:var(--line)">Backup</button><label class="btn s" style="background:transparent;color:inherit;border-color:var(--line)">Restore<input type="file" accept=".json,application/json,text/plain" id="restorefile" hidden></label></div><b>Owner</b>Admin`:S.status==="ok"?`<b>${esc(S.me&&S.me.name||S.myName||"You")}</b>${S.admin?"Admin":"Staff"}${S.owner?" · owner":""}`:"";
 }
 function go(v,replace){
  if(v==="purchases"&&!can("purchase"))v="dash";if(v==="money"&&!can("payments"))v="dash";if(v==="reports"&&!can("reports"))v="dash";if((v==="staff"||v==="setup")&&!S.admin)v="dash";if(["acc","gst","insights","cocheck"].includes(v)&&!can("reports"))v="dash";
@@ -1840,7 +1840,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.6.0";
+const APP_VERSION="2.6.1";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -1939,6 +1939,43 @@ if(HOSTED){LIB.jspdf="lib/jspdf.umd.min.js";LIB.at="lib/jspdf.plugin.autotable.m
 function netBadge(){let el=$("#netb");if(!el){el=document.createElement("div");el.id="netb";el.style.cssText="position:fixed;top:10px;right:12px;z-index:65;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px";document.body.appendChild(el)}
  if(navigator.onLine){el.hidden=true}else{el.hidden=false;el.textContent="● Offline: working normally, data saved on this computer";el.style.background="var(--warnbg)";el.style.color="var(--warn)"}}
 window.addEventListener("online",()=>{netBadge();toast("Back online")});window.addEventListener("offline",netBadge);setTimeout(netBadge,500);
+
+
+/* ---- v2.6.1: backup & restore that works everywhere, accepts several file formats ---- */
+const BK_COLS=["products","parties","invoices","purchases","adjustments","payments","expenses","entries","ledgers","gstfilings","staff"];
+const BK_ALIAS={customers:"parties",suppliers:"parties",party:"parties",items:"products",product:"products",stock:"products",bills:"invoices",sales:"invoices",invoice:"invoices",purchase:"purchases",payment:"payments",receipts:"payments",expense:"expenses"};
+function fullBackup(){const o={_app:"essence-billing",_version:APP_VERSION,_at:new Date().toISOString(),settings:{main:S.set}};
+ for(const c of BK_COLS){const L=(TXC.includes(c)?S.raw[c]:S.d[c])||[];o[c]={};for(const x of L){const {id,...rest}=x;o[c][id]=rest}}return o}
+function parseBackup(txt){
+ let j=JSON.parse(txt);for(const w of ["data","collections","db","backup"])if(j&&j[w]&&typeof j[w]==="object"&&!Array.isArray(j[w])&&!j.products&&!j.invoices)j=j[w];
+ const out={},unknown=[];
+ for(const [k0,v] of Object.entries(j||{})){if(k0.startsWith("_"))continue;const k=BK_ALIAS[k0]||k0;
+  if(k==="settings"){out.settings={main:v&&v.main?v.main:v};continue}
+  if(!BK_COLS.includes(k)&&k!=="requests"){unknown.push(k0);continue}
+  const m=out[k]||(out[k]={});
+  if(Array.isArray(v))v.forEach((x,n)=>{if(!x||typeof x!=="object")return;const id=String(x.id||x._id||x.uid||(k+"_"+n+"_"+Date.now().toString(36)));const {id:_a,_id:_b,...rest}=x;
+    if(k==="parties"&&!rest.type)rest.type=k0==="suppliers"?"supplier":"customer";m[id]=rest});
+  else if(v&&typeof v==="object")for(const [id,x] of Object.entries(v))if(x&&typeof x==="object")m[id]=x;}
+ return{out,unknown};
+}
+function restoreModal(file){file.text().then(txt=>{let P;try{P=parseBackup(txt)}catch(e){toast("This file can't be read. It must be a .json backup file.","bad");return}
+ const cnt=Object.entries(P.out).filter(([k])=>k!=="settings").map(([k,v])=>[k,Object.keys(v).length]).filter(x=>x[1]);
+ if(!cnt.length&&!P.out.settings){toast("No billing data found in this file"+(P.unknown.length?" (it has: "+P.unknown.slice(0,6).join(", ")+")":"")+". Send the file to Claude to add support for it.","bad");return}
+ S._restore=P.out;
+ modal("Restore from backup",`<p style="margin-top:0">Found in <b>${esc(file.name)}</b>:</p><div class="list">${cnt.map(([k,n])=>`<div class="li"><span>${esc(k)}</span><b>${n}</b></div>`).join("")}${P.out.settings?`<div class="li"><span>Business settings</span><b>✓</b></div>`:""}</div>
+ ${P.unknown.length?`<p class="small muted">Skipped (not understood): ${esc(P.unknown.join(", "))}</p>`:""}
+ <p class="small">${S.offline?"<b>Replace</b> wipes the data in this app and loads the backup. <b>Add</b> keeps current data and adds the backup's records (same records are overwritten, not duplicated).":"Records are added to the shared data. Same records are overwritten, not duplicated."}</p>`,
+ `<button class="btn" data-mclose>Cancel</button><button class="btn i" data-a="dorestore" data-v="add">Add to current data</button>${S.offline?`<button class="btn d" data-a="dorestore" data-v="replace">Replace all data</button>`:""}`,{nofocus:true})})}
+Object.assign(A,{
+ bkup:()=>saveFile("essence-backup-"+today()+".json",new Blob([JSON.stringify(fullBackup())],{type:"application/json"})),
+ dorestore:async b=>{const D=S._restore;if(!D)return;
+  if(b.dataset.v==="replace"){if(!(await ask("Replace ALL data in this app with the backup? Current data will be gone (download a Backup first if unsure).","Replace")))return;window._localLoad(JSON.stringify(D));S._restore=null;toast("Backup restored");return}
+  closeModal();let n=0,f=0;toast("Restoring… please wait");
+  for(const [c,docs] of Object.entries(D)){for(const [id,v] of Object.entries(docs)){try{if(c==="settings"){if(S.admin)await S.db.doc("settings/main").set({...S.set,...v,updatedAt:Date.now()})}else await S.db.doc(c+"/"+id).set(v);n++}catch(e){f++}}}
+  S._restore=null;toast(`Restored ${n} records`+(f?`, ${f} failed`:""),f?"bad":"")}
+});
+{const _vs2=vSetup;vSetup=()=>_vs2()+(S.admin?`<div class="card" style="margin-top:14px"><h2>Backup &amp; restore</h2><p class="small muted" style="margin-top:0">Save all data to a file (keep it on a pen drive or Google Drive), or load a backup from another computer or the older app.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn i" data-a="bkup">⬇ Download backup</button><label class="btn g">⬆ Restore from backup file<input type="file" accept=".json,application/json,text/plain" id="restorefile2" hidden></label></div></div>`:"")}
+document.addEventListener("change",e=>{if(e.target.id!=="restorefile2"&&e.target.id!=="restorefile")return;e.stopImmediatePropagation();const f=e.target.files[0];e.target.value="";if(f)restoreModal(f)},true);
 
 if(!S.pur)newPur();
 init();
