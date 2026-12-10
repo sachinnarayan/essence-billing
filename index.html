@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.4.0">
+<meta name="app-version" content="2.5.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,14 +14,25 @@
    PICTURE: the live bill itself, with its running total large on the right
    COLOUR and TYPE: white work surface, deep plum rail, rose-essence accent; Plus Jakarta Sans, tabular figures
    LAYOUT: side rail + work area; rail turns into a scrolling top strip on phones */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#f6f3f7,#131015);--card:light-dark(#ffffff,#1d1721);--ink:light-dark(#22152a,#f2eaf5);--mut:light-dark(#6c5f74,#a99bb3);
 --line:light-dark(#e6dfe9,#342a3a);--acc:light-dark(#b8205a,#ff5d97);--accink:#fff;--acc2:light-dark(#fde9f0,#3b1828);
 --rail:light-dark(#2b1534,#0d0a0f);--railink:#f4e9f7;--ok:light-dark(#17703f,#61d596);--okbg:light-dark(#e3f5ea,#14301f);
 --warn:light-dark(#9a5200,#ffb54d);--warnbg:light-dark(#fff1dc,#36260f);--bad:light-dark(#bb1f2a,#ff7b80);--badbg:light-dark(#fde5e6,#3a1517);--chip:light-dark(#f2ecf4,#2a2230)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+
+/* v2.5 bright theme */
+:root{--bg:#f5f7fb;--card:#ffffff;--ink:#1f2433;--mut:#5f6678;--line:#e3e7ef;--chip:#f0f2f7;--rail:#ffffff;--railink:#1f2433;--acc:#c2185b;--acc2:#fde8f0;--ok:#1a8a4a;--okbg:#e4f6ec;--warn:#d9822b;--warnbg:#fff3e3;--bad:#d32f2f;--badbg:#fdecec;--info:#1d63d6;--infobg:#e8f0ff}
+#rail{border-right:1px solid var(--line);box-shadow:2px 0 10px rgba(30,40,70,.04)}
+.brand b{color:var(--ink)}.brand small{color:var(--mut);opacity:1}
+#nav a{color:#39405a;opacity:1}#nav a svg{color:#7a8299}
+#nav a.on{background:var(--acc);color:#fff}#nav a.on svg{color:#fff}
+.ngrp{color:#8a91a6;opacity:1}
+#cosel option{color:#000}
+.btn.g,.btn.o,.btn.p{font-weight:700}
+
 /* v2.4 colour system: brand = main action, green = money in, amber = money out, blue = view/export, red = delete/cancel */
 :root{--info:light-dark(#1d5fc4,#8db8ff);--infobg:light-dark(#e7f0ff,#16233a)}
 .btn{transition:background .15s,border-color .15s,transform .05s;box-shadow:0 1px 0 rgba(0,0,0,.04)}
@@ -57,10 +68,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand small{opacity:.7;font-size:12px}
 #nav{display:flex;flex-direction:column;gap:2px}
 #nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:inherit;text-decoration:none;font-weight:500;min-height:42px;opacity:.86}
-#nav a:hover{background:rgba(255,255,255,.07);opacity:1}
+#nav a:hover{background:var(--chip);opacity:1}
 #nav a.on{background:var(--acc);color:#fff;opacity:1}
 #nav a .k{margin-left:auto;font-size:11px;opacity:.6}
-#who{margin-top:auto;font-size:13px;padding:10px;border-top:1px solid rgba(255,255,255,.12);opacity:.9}
+#who{margin-top:auto;font-size:13px;padding:10px;border-top:1px solid var(--line);opacity:.9}
 #who b{display:block}
 main{padding:22px clamp(14px,2.4vw,32px) 60px;max-width:1400px;width:100%}
 h1{font-size:26px;line-height:1.1;margin:0;letter-spacing:-.01em}
@@ -188,11 +199,11 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="12" y="2" width="10" height="6" rx="2" fill="#ff8db5"/><path d="M10 10h14l2 5v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V15z" fill="#b8205a"/><rect x="11" y="17" width="12" height="8" rx="1.5" fill="#fff"/><path d="M13 21h8" stroke="#b8205a" stroke-width="1.6"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.4</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.5</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
-    <button id="instbtn" class="btn s" hidden style="margin-top:auto;background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">Install as desktop app</button>
+    <button id="instbtn" class="btn s" hidden style="margin-top:auto;background:transparent;color:inherit;border-color:var(--line)">Install as desktop app</button>
     <div id="who"></div>
   </aside>
   <main id="main"><div class="center"><div class="muted">Opening your shop…</div></div></main>
@@ -398,7 +409,7 @@ function renderNav(){
  if(S.status==="ok"){let v=S.co;if(!v){try{v=localStorage.getItem("essence_co")||""}catch(e){}}if(v!=="all"&&!coById(v))v=multi()?"all":cos()[0].id;if(v==="all"&&!multi())v=cos()[0].id;if(v!==S.co){S.co=v;refilter();compute()}}
  const cw=$("#cosw");if(cw)cw.innerHTML=coSwitch();if(S.status==="ok"){const bn=$("#bizname");if(bn)bn.textContent=multi()&&S.co==="all"?"All companies":ST().name}
  $("#nav").innerHTML=S.status==="ok"?navHTML():"";
- $("#who").innerHTML=S.status==="ok"&&S.offline?`<div class="small" style="margin-bottom:8px;opacity:.85">Offline copy: data is saved in this browser on this computer only.</div><div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s" data-a="bkup" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">Backup</button><label class="btn s" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">Restore<input type="file" accept=".json" id="restorefile" hidden></label></div><b>Owner</b>Admin`:S.status==="ok"?`<b>${esc(S.me&&S.me.name||S.myName||"You")}</b>${S.admin?"Admin":"Staff"}${S.owner?" · owner":""}`:"";
+ $("#who").innerHTML=S.status==="ok"&&S.offline?`<div class="small" style="margin-bottom:8px;opacity:.85">Offline copy: data is saved in this browser on this computer only.</div><div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s" data-a="bkup" style="background:transparent;color:inherit;border-color:var(--line)">Backup</button><label class="btn s" style="background:transparent;color:inherit;border-color:var(--line)">Restore<input type="file" accept=".json" id="restorefile" hidden></label></div><b>Owner</b>Admin`:S.status==="ok"?`<b>${esc(S.me&&S.me.name||S.myName||"You")}</b>${S.admin?"Admin":"Staff"}${S.owner?" · owner":""}`:"";
 }
 function go(v,replace){
  if(v==="purchases"&&!can("purchase"))v="dash";if(v==="money"&&!can("payments"))v="dash";if(v==="reports"&&!can("reports"))v="dash";if((v==="staff"||v==="setup")&&!S.admin)v="dash";if(["acc","gst","insights","cocheck"].includes(v)&&!can("reports"))v="dash";
@@ -1662,7 +1673,7 @@ async function saveCoSet(patch){
 /* ---------- company switcher + management ---------- */
 function coSwitch(){
  if(S.status!=="ok")return"";const L=cos();
- return `<div style="padding:0 4px"><label class="small" style="opacity:.7;display:block;margin-bottom:4px">Company</label><select id="cosel" style="background:rgba(255,255,255,.08);color:inherit;border-color:rgba(255,255,255,.25);font-weight:700">${multi()?`<option value="all" ${S.co==="all"?"selected":""} style="color:#000">All companies</option>`:""}${L.map(c=>`<option value="${esc(c.id)}" ${S.co===c.id?"selected":""} style="color:#000">${esc(c.name)}${c.id===L[0].id&&multi()?" (primary)":""}</option>`).join("")}${S.admin?`<option value="__manage" style="color:#000">⚙ Manage companies…</option>`:""}</select></div>`;
+ return `<div style="padding:0 4px"><label class="small" style="opacity:.7;display:block;margin-bottom:4px">Company</label><select id="cosel" style="background:var(--card);color:var(--ink);border-color:var(--line);font-weight:700">${multi()?`<option value="all" ${S.co==="all"?"selected":""} style="color:#000">All companies</option>`:""}${L.map(c=>`<option value="${esc(c.id)}" ${S.co===c.id?"selected":""} style="color:#000">${esc(c.name)}${c.id===L[0].id&&multi()?" (primary)":""}</option>`).join("")}${S.admin?`<option value="__manage" style="color:#000">⚙ Manage companies…</option>`:""}</select></div>`;
 }
 function coForm(){
  const L=cos().map(c=>({...coFields(c.id),...c,name:c.name}));
@@ -1818,7 +1829,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.4.0";
+const APP_VERSION="2.5.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -1896,7 +1907,7 @@ Object.assign(A,{
 
 
 /* ---- v2.4: colour buttons and KPI cards by meaning ---- */
-const BTN_G=["recpay","savepay:in","paymodal:in"],BTN_O=["savepay:out","paymodal:out","expmodal","saveexp","exppaid","saveexppaid","cctr"],BTN_I=["xlrep","tally","accpack","g1xl","g3bxl","pdf","thermal","bkup","xlledger","ledger","openinv","openpur","g2b"],BTN_D=["delexp","delpay","delentry","cancelinv","delparty","clearbill","delsample"];
+const BTN_G=["recpay","savepay:in","paymodal:in","saveexppaid","copick"],BTN_O=["savepay:out","paymodal:out","expmodal","saveexp","exppaid","cctr"],BTN_I=["xlrep","tally","accpack","g1xl","g3bxl","pdf","thermal","bkup","xlledger","ledger","openinv","openpur","g2b"],BTN_D=["delexp","delpay","delentry","cancelinv","delparty","clearbill","delsample","custclear"];
 function paint(root){
  for(const b of (root||document).querySelectorAll(".btn[data-a]")){const a=b.dataset.a,k=a+":"+(b.dataset.v||"");const t=(b.textContent||"").trim();
   let c="";if(BTN_D.includes(a))c="d";else if(BTN_G.includes(a)||BTN_G.includes(k)||(a==="paymodal"&&/^\+?\s*Receive/.test(t)))c="g";else if(BTN_O.includes(a)||BTN_O.includes(k)||(a==="paymodal"&&/^\+?\s*Pay/.test(t))||(a==="newentry"&&/EMI/.test(t)))c="o";else if(BTN_I.includes(a))c="i";
