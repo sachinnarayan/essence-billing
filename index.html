@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.5.0">
+<meta name="app-version" content="2.5.1">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,6 +33,17 @@
 #cosel option{color:#000}
 .btn.g,.btn.o,.btn.p{font-weight:700}
 
+
+/* v2.5.1 spacing fixes */
+:root{--bg:#eceff4}
+.seg{flex-wrap:wrap;gap:4px;padding:4px}
+.seg button{white-space:nowrap;padding:0 16px;min-height:40px;flex:1 1 auto;min-width:max-content}
+.billhead .seg{grid-column:1/-1}
+.billhead{gap:14px}
+.card{padding:18px 20px}
+.top{margin-bottom:20px}
+.kpis{gap:14px}
+.tabs button{white-space:nowrap;padding:8px 16px}
 /* v2.4 colour system: brand = main action, green = money in, amber = money out, blue = view/export, red = delete/cancel */
 :root{--info:light-dark(#1d5fc4,#8db8ff);--infobg:light-dark(#e7f0ff,#16233a)}
 .btn{transition:background .15s,border-color .15s,transform .05s;box-shadow:0 1px 0 rgba(0,0,0,.04)}
@@ -1709,7 +1720,7 @@ function mismatches(lines,coFor){
 function billCoBar(){
  if(!multi()||!S.bill)return"";const b=S.bill;if(!b.coMode)b.coMode="detail";if(!b.coId)b.coId=S.co!=="all"?S.co:cos()[0].id;
  return `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px;padding:10px;border-radius:12px;background:var(--acc2)">
- <div class="seg" style="flex:1 1 260px"><button class="${b.coMode==="detail"?"on":""}" data-a="bcomode" data-v="detail">Detailed bill · company per item</button><button class="${b.coMode==="quick"?"on":""}" data-a="bcomode" data-v="quick">Quick bill</button></div>
+ <div class="seg" style="flex:1 1 260px"><button class="${b.coMode==="detail"?"on":""}" data-a="bcomode" data-v="detail">Detailed bill</button><button class="${b.coMode==="quick"?"on":""}" data-a="bcomode" data-v="quick">Quick bill</button></div>
  <label class="f" style="flex:0 1 240px">${b.coMode==="quick"?"Bill in the name of":"Default company"}<select data-bco="1">${cos().map(c=>`<option value="${esc(c.id)}" ${b.coId===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>
  <div class="small" style="flex:1 1 100%;color:var(--acc)">${b.coMode==="quick"?"Everything goes on one bill. Items from the other company's stock are listed later under <b>Company check</b>.":"Pick the company next to each item. Items are pre-set to the company that has the stock. You'll get one bill per company for this customer."}</div></div>`;
 }
@@ -1829,7 +1840,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.5.0";
+const APP_VERSION="2.5.1";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -1852,8 +1863,8 @@ function custBox(){
  const b=S.bill;const pt=party(b.partyId);const st=pt?custStats()[pt.id]:null;const bal=pt?num(S.bal[pt.id]):0;
  return `<div class="f" style="grid-column:span 2;min-width:240px"><span style="font-size:13px;color:var(--mut);font-weight:500">Customer</span>
  ${pt?`<div style="display:flex;gap:8px;align-items:center;border:2px solid var(--acc);border-radius:10px;padding:6px 10px;background:var(--acc2)"><div style="flex:1"><b>${esc(pt.name)}</b><div class="small muted">${esc([pt.phone,pt.gstin].filter(Boolean).join(" · "))}${bal>0.009?` · <span style="color:var(--bad);font-weight:600">Owes ${inr(bal)}</span>`:""}${st&&st.last?` · last bill ${fd(st.last.date)}`:""}</div></div>${st&&st.last&&b.type!=="return"?`<button class="btn s" data-a="repeatlast" title="Copy items from ${esc(st.last.no)}">↻ Repeat last bill</button>`:""}<button class="x" data-a="custclear" title="Change customer" aria-label="Change customer">×</button></div>`
- :`<div style="position:relative"><input id="custq" autocomplete="off" placeholder="Type name or phone… (leave empty for counter sale)" value="${esc(b.custq||"")}"><div id="custsugg" class="sugg" hidden></div></div>
-   <div style="display:flex;gap:8px;margin-top:6px"><input data-b="cname" placeholder="Counter sale: name (optional)" value="${esc(b.cname||"")}" style="min-height:34px;font-size:14px"><input data-b="cphone" placeholder="Phone (optional)" value="${esc(b.cphone||"")}" inputmode="tel" style="min-height:34px;font-size:14px;max-width:160px"></div>`}</div>`;
+ :`<div style="position:relative"><input id="custq" autocomplete="off" placeholder="Type customer name or phone" value="${esc(b.custq||"")}"><div id="custsugg" class="sugg" hidden></div></div>
+   <div style="display:flex;gap:8px;margin-top:6px"><input data-b="cname" placeholder="Cash customer name (optional)" value="${esc(b.cname||"")}" style="min-height:34px;font-size:14px"><input data-b="cphone" placeholder="Phone (optional)" value="${esc(b.cphone||"")}" inputmode="tel" style="min-height:34px;font-size:14px;max-width:160px"></div>`}</div>`;
 }
 function showCustSugg(){
  const q=$("#custq");const box=$("#custsugg");if(!q||!box)return;const v=q.value.trim();const L=custMatches(v);S._cs=L;const sel=num(S._csel);
