@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.5.1">
+<meta name="app-version" content="2.6.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -210,7 +210,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="12" y="2" width="10" height="6" rx="2" fill="#ff8db5"/><path d="M10 10h14l2 5v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V15z" fill="#b8205a"/><rect x="11" y="17" width="12" height="8" rx="1.5" fill="#fff"/><path d="M13 21h8" stroke="#b8205a" stroke-width="1.6"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.5</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.6</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -1840,7 +1840,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.5.1";
+const APP_VERSION="2.6.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -1928,6 +1928,17 @@ function paint(root){
   k.classList.remove("k-ok","k-w","k-b","k-i");if(c)k.classList.add(c)}
 }
 {const _r=render;render=function(...a){_r.apply(this,a);paint($("#main"))};const _m=modal;modal=function(...a){_m.apply(this,a);paint($("#modal"))};}
+
+
+/* ---- v2.6: works without internet when installed from the website ---- */
+const HOSTED=/^https?:/.test(location.protocol)&&!/claude\.(ai|site)|claudeusercontent/.test(location.host);
+if(HOSTED){LIB.jspdf="lib/jspdf.umd.min.js";LIB.at="lib/jspdf.plugin.autotable.min.js";LIB.xlsx="lib/xlsx.full.min.js";
+ const m=document.createElement("link");m.rel="manifest";m.href="manifest.json";document.head.appendChild(m);
+ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+function netBadge(){let el=$("#netb");if(!el){el=document.createElement("div");el.id="netb";el.style.cssText="position:fixed;top:10px;right:12px;z-index:65;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px";document.body.appendChild(el)}
+ if(navigator.onLine){el.hidden=true}else{el.hidden=false;el.textContent="● Offline: working normally, data saved on this computer";el.style.background="var(--warnbg)";el.style.color="var(--warn)"}}
+window.addEventListener("online",()=>{netBadge();toast("Back online")});window.addEventListener("offline",netBadge);setTimeout(netBadge,500);
 
 if(!S.pur)newPur();
 init();
