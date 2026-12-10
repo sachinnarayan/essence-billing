@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="app-version" content="2.3.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,8 +22,12 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.ngrp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.5;padding:12px 12px 4px;font-weight:700}
+#nav a svg{flex:none;opacity:.9}
+mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
+@media(max-width:860px){.ngrp{display:none}}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
 #app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 #rail{background:var(--rail);color:var(--railink);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
@@ -163,7 +168,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="12" y="2" width="10" height="6" rx="2" fill="#ff8db5"/><path d="M10 10h14l2 5v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V15z" fill="#b8205a"/><rect x="11" y="17" width="12" height="8" rx="1.5" fill="#fff"/><path d="M13 21h8" stroke="#b8205a" stroke-width="1.6"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · <b style="color:#ffb54d">TEST</b></small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.3</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -288,7 +293,7 @@ function compute(){
  for(const i of S.d.invoices){if(i.status==="cancelled"||i.type==="quote")continue;const sg=i.type==="return"?1:-1;for(const it of i.items||[])add(it.pid,it.batch,it.exp,sg*num(it.qty),0)}
  S.bm=bm;S.stock={};for(const o of Object.values(bm))S.stock[o.pid]=r3((S.stock[o.pid]||0)+o.qty);
  const alloc={};for(const y of S.d.payments){if(y.invoiceId&&y.status!=="cancelled")alloc[y.invoiceId]=(alloc[y.invoiceId]||0)+num(y.amount)}S.alloc=alloc;
- const bal={};for(const p of S.d.parties)bal[p.id]=num(p.opening);
+ const bal={};for(const p of S.d.parties)bal[p.id]=opn(p);
  for(const i of S.d.invoices){if(i.status==="cancelled"||i.type==="quote"||!i.partyId)continue;const due=num(i.total)-num(i.paid);bal[i.partyId]=(bal[i.partyId]||0)+(i.type==="return"?-due:due)}
  for(const p of S.d.purchases){if(p.status==="cancelled"||!p.partyId)continue;bal[p.partyId]=(bal[p.partyId]||0)+num(p.total)-num(p.paid)}
  for(const y of S.d.payments){if(!y.partyId||y.status==="cancelled")continue;const pt=party(y.partyId);const sup=pt&&pt.type==="supplier";const a=num(y.amount);bal[y.partyId]=(bal[y.partyId]||0)+(sup?(y.dir==="out"?-a:a):(y.dir==="in"?-a:a))}
@@ -372,7 +377,7 @@ function navOK(n){if(n[0]==="cocheck"&&!multi())return false;if(n[2]==="@admin")
 function renderNav(){
  if(S.status==="ok"){let v=S.co;if(!v){try{v=localStorage.getItem("essence_co")||""}catch(e){}}if(v!=="all"&&!coById(v))v=multi()?"all":cos()[0].id;if(v==="all"&&!multi())v=cos()[0].id;if(v!==S.co){S.co=v;refilter();compute()}}
  const cw=$("#cosw");if(cw)cw.innerHTML=coSwitch();if(S.status==="ok"){const bn=$("#bizname");if(bn)bn.textContent=multi()&&S.co==="all"?"All companies":ST().name}
- $("#nav").innerHTML=S.status==="ok"?NAV.filter(navOK).map(n=>`<a href="#${n[0]}" data-go="${n[0]}" class="${S.view===n[0]||(S.view==="purchase"&&n[0]==="purchases")?"on":""}">${esc(n[1])}${n[3]?`<span class="k">${n[3]}</span>`:""}</a>`).join(""):"";
+ $("#nav").innerHTML=S.status==="ok"?navHTML():"";
  $("#who").innerHTML=S.status==="ok"&&S.offline?`<div class="small" style="margin-bottom:8px;opacity:.85">Offline copy: data is saved in this browser on this computer only.</div><div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s" data-a="bkup" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">Backup</button><label class="btn s" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.3)">Restore<input type="file" accept=".json" id="restorefile" hidden></label></div><b>Owner</b>Admin`:S.status==="ok"?`<b>${esc(S.me&&S.me.name||S.myName||"You")}</b>${S.admin?"Admin":"Staff"}${S.owner?" · owner":""}`:"";
 }
 function go(v,replace){
@@ -427,7 +432,7 @@ function vDash(){
  const mx=Math.max(1,...days.map(d=>d[1]));
  const recent=[...S.d.invoices].filter(i=>full||i.createdBy===S.uid).sort((a,b)=>num(b.createdAt)-num(a.createdAt)).slice(0,8);
  const sample=S.d.products.some(p=>p.sample);
- return `<div class="top"><div><h1>${full?"Today at "+esc(s.name):"Good to see you, "+esc((S.me&&S.me.name)||S.myName||"")}</h1><div class="muted small">${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div></div>
+ return `<div class="top"><div><h1>${full?"Today at "+esc(multi()&&S.co==="all"?"all companies":s.name):"Good to see you, "+esc((S.me&&S.me.name)||S.myName||"")}</h1><div class="muted small">${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div></div>
  <div class="acts"><button class="btn p" data-go="bill">+ New bill <span class="small" style="opacity:.7">F2</span></button></div></div>
  ${S.admin&&!s.state?`<div class="banner">Add your business name, GSTIN and state so GST is split correctly on bills.<button class="btn s" data-go="setup">Open setup</button></div>`:""}
  ${sample?`<div class="banner info">The products, customers and stock shown are sample data to try the app. ${S.admin?"Delete them from Business setup when you're ready.":""}</div>`:""}
@@ -439,11 +444,11 @@ function vDash(){
   <div class="kpi"><span>Low / out of stock</span><b style="color:${low.length?"var(--bad)":"inherit"}">${low.length}</b><span class="muted">items</span></div>
   <div class="kpi"><span>Expiring ≤ ${num(s.expiryDays||60)} days</span><b style="color:${exp.length?"var(--warn)":"inherit"}">${exp.length}</b><span class="muted">batches</span></div>
  </div>
- ${full?coSplitCard()+tipsCard():""}
+ ${full?coSplitCard()+dayEndCard()+tipsCard():""}
  <div class="two">
   <div class="grid">
    ${full?`<div class="card"><h2>Sales, last 14 days</h2><div class="bars">${days.map(d=>`<div class="bar" title="${fd(d[0])}: ${inr(d[1])}"><small>${d[1]?Math.round(d[1]/1000*10)/10+"k":""}</small><i class="${d[1]?"":"z"}" style="height:${Math.max(2,d[1]/mx*130)}px"></i><small>${d[0].slice(8)}</small></div>`).join("")}</div></div>`:""}
-   <div class="card"><h2>Recent bills</h2>${recent.length?`<div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Customer</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>${recent.map(i=>`<tr class="click" data-a="openinv" data-id="${esc(i.id)}"><td><b>${esc(i.no)}</b></td><td>${fd(i.date)}</td><td>${esc(i.party&&i.party.name||"Walk-in")}</td><td class="r">${inr(i.total)}</td><td>${statusTag(i)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No bills yet. Press F2 to make the first one.</div>`}</div>
+   <div class="card"><h2>Recent bills</h2>${recent.length?`<div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Customer</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>${recent.map(i=>`<tr class="click" data-a="openinv" data-id="${esc(i.id)}"><td><b>${esc(i.no)}</b></td><td>${fd(i.date)}</td><td>${esc(i.party&&i.party.name||"Counter sale")}</td><td class="r">${inr(i.total)}</td><td>${statusTag(i)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No bills yet. Press F2 to make the first one.</div>`}</div>
   </div>
   <div class="grid">
    <div class="card"><h2>Reorder soon</h2>${low.length?`<div class="list">${low.slice(0,10).map(p=>`<div class="li"><span>${esc(pname(p))}</span><span class="tag ${num(S.stock[p.id])<=0?"b":"w"}">${qf(S.stock[p.id]||0)} left</span></div>`).join("")}</div>`:`<div class="empty">All items are above their reorder level.</div>`}</div>
@@ -570,7 +575,7 @@ async function saveBill(view){
  if(!lines.length){toast("Add at least one item with quantity.","bad");return}
  const pt=party(b.partyId);const inter=isInter(pt);const t=calcDoc(lines,inter,s.roundOff!==false);
  const paid=b.type==="quote"?0:b.mode==="Credit"?0:(b.paid===""?t.total:Math.min(num(b.paid),t.total));
- if(b.type==="sale"&&!pt&&paid<t.total-0.009){toast("Pick a customer to give credit. Walk-in bills must be fully paid.","bad");return}
+ if(b.type==="sale"&&!pt&&paid<t.total-0.009){toast("Counter sales must be fully paid. Pick or add the customer to give credit.","bad");return}
  if(b.type==="sale"&&!s.allowNeg){
   const need={};for(const l of lines){const k=l.pid+"|"+(l.batch||"");need[k]=(need[k]||0)+num(l.qty)}
   const short=Object.entries(need).filter(([k,q])=>q>num((S.bm[k]||{}).qty)+1e-9).map(([k])=>{const l=lines.find(x=>x.pid+"|"+(x.batch||"")===k);return l.name+" "+(l.size||"")+(l.batch?" (batch "+l.batch+")":"")});
@@ -582,7 +587,7 @@ async function saveBill(view){
   const n=await nextNo(b.type,b.date);
   const pre=b.type==="quote"?"QT":b.type==="return"?"CN":(s.prefix||"INV");
   const doc={type:b.type,no:pre+"/"+fyOf(b.date)+"/"+pad(n,4),seq:n,fy:fyOf(b.date),date:b.date,partyId:pt?pt.id:"",
-   party:pt?{name:pt.name,gstin:pt.gstin||"",state:pt.state||"",phone:pt.phone||"",address:pt.address||""}:{name:"Walk-in customer",gstin:"",state:"",phone:"",address:""},
+   party:pt?{name:pt.name,gstin:pt.gstin||"",state:pt.state||"",phone:pt.phone||"",address:pt.address||""}:{name:b.cname?b.cname+" (counter sale)":COUNTER,gstin:"",state:"",phone:b.cphone||"",address:"",counter:true},
    inter,list:b.list,items:lines.map(l=>{const c=calcLine(l,inter);return{pid:l.pid,name:l.name,size:l.size,hsn:l.hsn,unit:l.unit,batch:l.batch||"",exp:l.exp||"",qty:r3(l.qty),rate:r2(l.rate),disc:r2(l.disc),gst:num(l.gst),incl:!!l.incl,cost:r2(l.cost),taxable:c.taxable,cgst:c.cgst,sgst:c.sgst,igst:c.igst,amt:c.amt}}),
    taxable:t.taxable,cgst:t.cgst,sgst:t.sgst,igst:t.igst,disc:t.disc,roundOff:t.round,total:t.total,paid:r2(paid),mode:b.type==="quote"?"":(paid>0?b.mode:"Credit"),notes:b.notes||"",ref:b.ref||"",status:"active",createdBy:S.uid||"",createdAt:Date.now()};
   const ref=S.db.collection("invoices").doc();await ref.set(doc);
@@ -888,7 +893,7 @@ async function saveParty(id,type){
 }
 function ledgerRows(pid){
  const p=party(pid);const sup=p.type==="supplier";const R=[];
- if(num(p.opening))R.push({date:"",t:"Opening balance",ref:"",dr:num(p.opening),cr:0,at:0});
+ if(opn(p))R.push({date:"",t:"Opening balance",ref:"",dr:opn(p),cr:0,at:0});
  for(const i of S.d.invoices){if(i.partyId!==pid||i.status==="cancelled"||i.type==="quote")continue;
   if(i.type==="sale"){R.push({date:i.date,t:"Bill",ref:i.no,dr:num(i.total),cr:0,at:num(i.createdAt)});if(num(i.paid))R.push({date:i.date,t:"Paid at billing ("+i.mode+")",ref:i.no,dr:0,cr:num(i.paid),at:num(i.createdAt)+1})}
   else{R.push({date:i.date,t:"Sales return",ref:i.no,dr:0,cr:num(i.total),at:num(i.createdAt)});if(num(i.paid))R.push({date:i.date,t:"Refund ("+i.mode+")",ref:i.no,dr:num(i.paid),cr:0,at:num(i.createdAt)+1})}}
@@ -1151,7 +1156,7 @@ function fifoAlloc(){
  const pool={};
  for(const y of S.d.payments){if(y.status==="cancelled"||y.invoiceId||y.dir!=="in"||!y.partyId)continue;const pt=party(y.partyId);if(pt&&pt.type==="supplier")continue;pool[y.partyId]=(pool[y.partyId]||0)+num(y.amount)}
  for(const i of S.d.invoices)if(i.type==="return"&&i.status!=="cancelled"&&i.partyId)pool[i.partyId]=(pool[i.partyId]||0)+num(i.total)-num(i.paid);
- for(const p of S.d.parties)if(pool[p.id]&&num(p.opening)>0)pool[p.id]=Math.max(0,pool[p.id]-num(p.opening));
+ for(const p of S.d.parties)if(pool[p.id]&&opn(p)>0)pool[p.id]=Math.max(0,pool[p.id]-opn(p));
  const inv=S.d.invoices.filter(i=>i.type==="sale"&&i.status!=="cancelled"&&i.partyId).sort((a,b)=>a.date.localeCompare(b.date)||num(a.seq)-num(b.seq));
  for(const i of inv){const p=pool[i.partyId]||0;if(p<=0.009)continue;const d=r2(num(i.total)-num(i.paid)-num(S.alloc[i.id]));if(d<=0)continue;const u=Math.min(d,p);S.alloc[i.id]=r2(num(S.alloc[i.id])+u);pool[i.partyId]=r2(p-u)}
  S.adv={};for(const k in pool)if(pool[k]>0.009)S.adv[k]=r2(pool[k]);
@@ -1161,7 +1166,7 @@ const BUCK=["Not yet due","1–30 days late","31–60 days late","61–90 days l
 function openSales(){return S.d.invoices.filter(i=>invDue(i)>0.009).map(i=>({...i,due:invDue(i),...ageOf(i)}))}
 function supplierBills(){
  const pool={};for(const y of S.d.payments){if(y.status==="cancelled"||y.dir!=="out"||!y.partyId)continue;pool[y.partyId]=(pool[y.partyId]||0)+num(y.amount)}
- for(const p of S.d.parties)if(pool[p.id]&&num(p.opening)>0)pool[p.id]=Math.max(0,pool[p.id]-num(p.opening));
+ for(const p of S.d.parties)if(pool[p.id]&&opn(p)>0)pool[p.id]=Math.max(0,pool[p.id]-opn(p));
  return S.d.purchases.filter(p=>p.status!=="cancelled").sort((a,b)=>a.date.localeCompare(b.date)).map(p=>{let d=r2(num(p.total)-num(p.paid));const pl=pool[p.partyId]||0;const u=Math.min(Math.max(d,0),pl);pool[p.partyId]=r2(pl-u);d=r2(d-u);return{...p,due:d,...ageOf(p)}});
 }
 /* every money movement, for cash book / bank book / day book */
@@ -1426,7 +1431,7 @@ function vInsights(){
  const mx=Math.max(1,...months.map(x=>x[1]));
  const items={};const SL=activeSales(r);for(const i of SL)for(const it of i.items||[]){const o=items[it.pid]||(items[it.pid]={n:it.name+(it.size?" "+it.size:""),q:0,s:0,c:0});const g=sgn(i);o.q+=g*num(it.qty);o.s+=g*num(it.taxable);o.c+=g*num(it.qty)*num(it.cost||((prod(it.pid)||{}).cost))}
  const IL=Object.values(items).map(o=>({...o,p:r2(o.s-o.c),mg:pct(o.s-o.c,o.s)}));
- const cust={};for(const i of SL){const k=i.partyId||"walkin";const o=cust[k]||(cust[k]={n:i.party&&i.party.name||"Walk-in",s:0,b:0,last:""});o.s+=sgn(i)*num(i.total);o.b++;if(i.date>o.last)o.last=i.date}
+ const cust={};for(const i of SL){const k=i.partyId||"walkin";const o=cust[k]||(cust[k]={n:i.party&&i.party.name||"Counter sale",s:0,b:0,last:""});o.s+=sgn(i)*num(i.total);o.b++;if(i.date>o.last)o.last=i.date}
  const lastBuy={};for(const i of activeSales())if(i.partyId&&i.type==="sale"){const o=lastBuy[i.partyId]||(lastBuy[i.partyId]={n:0,last:""});o.n++;if(i.date>o.last)o.last=i.date}
  const sleeping=Object.entries(lastBuy).filter(([,o])=>o.n>=2&&daysBetween(o.last,t)>60).map(([id,o])=>({p:party(id),...o})).filter(x=>x.p).sort((a,b)=>b.n-a.n);
  const last={};for(const i of activeSales())for(const it of i.items||[])if(!last[it.pid]||i.date>last[it.pid])last[it.pid]=i.date;
@@ -1791,6 +1796,83 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vg=vGst;vGst=()=>multi()&&S.co==="all"?chooser(["GST &amp; filing","GST is filed separately for each GSTIN. Pick the company:"]):_vg();
  const _va=vAcc;vAcc=()=>(multi()&&S.co==="all"?`<div class="banner info">Showing all companies added together. For each company's own books, P&amp;L, balance sheet and trial balance, pick it at the top-left.</div>`:"")+_va();
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
+
+/* ================= v2.3: easier billing, icons, update notice, day-end ================= */
+const APP_VERSION="2.3.0";
+const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
+const COUNTER="Counter sale (Cash customer)";
+/* ---- icons & grouped sidebar ---- */
+const IC={dash:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',bill:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',invoices:'<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>',stock:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',purchases:'<path d="M3 3h2l2.4 12h11l2-8H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>',parties:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/>',money:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',acc:'<path d="M4 3h13l3 3v15H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',insights:'<path d="M3 21h18"/><path d="M6 17v-5M11 17V8M16 17v-8M21 17V4"/>',gst:'<path d="M5 3h14v18l-7-3-7 3z"/><path d="M9 12l2 2 4-4"/>',cocheck:'<path d="M4 7h16M4 17h16"/><path d="m16 3 4 4-4 4M8 13l-4 4 4 4"/>',reports:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',staff:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.5 14H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 7a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.3z"/>'};
+const ico=k=>`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.dash}</svg>`;
+const GRP={bill:"Daily work",money:"Money",insights:"Reports & GST",staff:"Settings"};
+function navHTML(){let out="";for(const n of NAV.filter(navOK)){if(GRP[n[0]])out+=`<div class="ngrp">${GRP[n[0]]}</div>`;
+ const badge=n[0]==="cocheck"&&coChecks().length?`<span class="k" style="opacity:1;background:var(--warn);color:#fff;border-radius:99px;padding:0 7px">${coChecks().length}</span>`:n[3]?`<span class="k">${n[3]}</span>`:"";
+ out+=`<a href="#${n[0]}" data-go="${n[0]}" class="${S.view===n[0]||(S.view==="purchase"&&n[0]==="purchases")?"on":""}">${ico(n[0])}<span>${esc(n[1])}</span>${badge}</a>`}return out}
+
+/* ---- customer search box on the bill ---- */
+function custStats(){const st={};const t=today();for(const i of S.raw.invoices||S.d.invoices){if(!i.partyId||i.status==="cancelled"||i.type!=="sale")continue;const o=st[i.partyId]||(st[i.partyId]={n:0,recent:0,last:null});o.n++;if(daysBetween(i.date,t)<=90)o.recent++;if(!o.last||i.date>o.last.date||(i.date===o.last.date&&num(i.createdAt)>num(o.last.createdAt)))o.last=i}return st}
+const hl=(txt,q)=>{const s=String(txt||"");if(!q)return esc(s);const i=s.toLowerCase().indexOf(q.toLowerCase());return i<0?esc(s):esc(s.slice(0,i))+"<mark>"+esc(s.slice(i,i+q.length))+"</mark>"+esc(s.slice(i+q.length))};
+function custMatches(q){
+ q=(q||"").trim().toLowerCase();const st=custStats();const C=S.d.parties.filter(p=>p.type==="customer"&&!p.sister);
+ const sc=p=>{const n=(p.name||"").toLowerCase();if(!q)return 1;if(n.startsWith(q))return 4;if(n.split(/\s+/).some(w=>w.startsWith(q)))return 3;if(n.includes(q))return 2;if((p.phone||"").includes(q)||(p.gstin||"").toLowerCase().includes(q))return 2;return 0};
+ return C.map(p=>({p,s:sc(p),f:(st[p.id]||{}).recent||0})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||b.f-a.f||a.p.name.localeCompare(b.p.name)).slice(0,8).map(x=>x.p);
+}
+function custBox(){
+ const b=S.bill;const pt=party(b.partyId);const st=pt?custStats()[pt.id]:null;const bal=pt?num(S.bal[pt.id]):0;
+ return `<div class="f" style="grid-column:span 2;min-width:240px"><span style="font-size:13px;color:var(--mut);font-weight:500">Customer</span>
+ ${pt?`<div style="display:flex;gap:8px;align-items:center;border:2px solid var(--acc);border-radius:10px;padding:6px 10px;background:var(--acc2)"><div style="flex:1"><b>${esc(pt.name)}</b><div class="small muted">${esc([pt.phone,pt.gstin].filter(Boolean).join(" · "))}${bal>0.009?` · <span style="color:var(--bad);font-weight:600">Owes ${inr(bal)}</span>`:""}${st&&st.last?` · last bill ${fd(st.last.date)}`:""}</div></div>${st&&st.last&&b.type!=="return"?`<button class="btn s" data-a="repeatlast" title="Copy items from ${esc(st.last.no)}">↻ Repeat last bill</button>`:""}<button class="x" data-a="custclear" title="Change customer" aria-label="Change customer">×</button></div>`
+ :`<div style="position:relative"><input id="custq" autocomplete="off" placeholder="Type name or phone… (leave empty for counter sale)" value="${esc(b.custq||"")}"><div id="custsugg" class="sugg" hidden></div></div>
+   <div style="display:flex;gap:8px;margin-top:6px"><input data-b="cname" placeholder="Counter sale: name (optional)" value="${esc(b.cname||"")}" style="min-height:34px;font-size:14px"><input data-b="cphone" placeholder="Phone (optional)" value="${esc(b.cphone||"")}" inputmode="tel" style="min-height:34px;font-size:14px;max-width:160px"></div>`}</div>`;
+}
+function showCustSugg(){
+ const q=$("#custq");const box=$("#custsugg");if(!q||!box)return;const v=q.value.trim();const L=custMatches(v);S._cs=L;const sel=num(S._csel);
+ if(!v&&!L.length){box.hidden=true;return}
+ box.innerHTML=L.map((p,k)=>{const bal=num(S.bal[p.id]);return `<div class="sg ${k===sel?"on":""}" data-cpick="${esc(p.id)}"><div class="n"><b>${hl(p.name,v)}</b><small>${hl(p.phone||"",v)}${p.gstin?" · "+esc(p.gstin):""}</small></div>${bal>0.009?`<span class="tag w">Owes ${inr(bal)}</span>`:""}</div>`}).join("")+
+ (v?`<div class="sg ${sel===L.length?"on":""}" data-cnew="1"><div class="n"><b style="color:var(--acc)">+ Add new customer "${esc(v)}"</b><small>Name, phone, GSTIN, without leaving the bill</small></div></div>`:"");
+ box.hidden=false;
+}
+function pickCust(id){S.bill.partyId=id;S.bill.custq="";S._csel=0;render();setTimeout(()=>{const q=$("#bq");q&&q.focus()},30)}
+function newCustFromBill(name){S._pickNewCust=true;partyForm(null,"customer");setTimeout(()=>{const n=$("#ptf_name");if(n){n.value=name||"";const ph=$("#ptf_phone");if(/^\d{6,}$/.test(name||"")&&ph){ph.value=name;n.value=""}}},40)}
+document.addEventListener("input",e=>{if(e.target.id==="custq"){S.bill.custq=e.target.value;S._csel=0;showCustSugg()}});
+document.addEventListener("focusin",e=>{if(e.target.id==="custq")showCustSugg()});
+document.addEventListener("focusout",e=>{if(e.target.id==="custq")setTimeout(()=>{const b=$("#custsugg");if(b)b.hidden=true},180)});
+document.addEventListener("keydown",e=>{if(e.target.id!=="custq")return;const n=(S._cs||[]).length+(e.target.value.trim()?1:0);
+ if(e.key==="ArrowDown"){e.preventDefault();S._csel=Math.min(n-1,num(S._csel)+1);showCustSugg()}
+ else if(e.key==="ArrowUp"){e.preventDefault();S._csel=Math.max(0,num(S._csel)-1);showCustSugg()}
+ else if(e.key==="Enter"){e.preventDefault();const k=num(S._csel);if(S._cs&&S._cs[k])pickCust(S._cs[k].id);else if(e.target.value.trim())newCustFromBill(e.target.value.trim())}
+ else if(e.key==="Escape"){const b=$("#custsugg");if(b)b.hidden=true}});
+document.addEventListener("mousedown",e=>{const c=e.target.closest("[data-cpick]");if(c){e.preventDefault();pickCust(c.dataset.cpick);return}const nw=e.target.closest("[data-cnew]");if(nw){e.preventDefault();newCustFromBill(($("#custq")||{}).value||"")}});
+
+/* ---- day-end card ---- */
+function dayEndCard(){
+ const t=today();const M=moneyMoves().filter(m=>m.date===t);const sum=(f)=>r2(M.filter(f).reduce((a,m)=>a+m.amt,0));
+ const cin=sum(m=>m.acc==="Cash"&&m.amt>0),cout=-sum(m=>m.acc==="Cash"&&m.amt<0),bin=sum(m=>m.acc==="Bank"&&m.amt>0);
+ const td=activeSales([t,t]);const credit=r2(td.filter(i=>i.type==="sale").reduce((a,i)=>a+Math.max(0,num(i.total)-num(i.paid)),0));
+ const dueToday=openSales().filter(i=>i.dueOn===t);
+ return `<div class="card" style="margin-bottom:14px"><h2>Today's closing</h2><div class="kpis" style="margin-bottom:0">
+ <div class="kpi"><span>Cash received</span><b style="color:var(--ok)">${inr(cin)}</b></div><div class="kpi"><span>Cash paid out</span><b style="color:var(--bad)">${inr(cout)}</b></div>
+ <div class="kpi hi"><span>Cash in drawer today (net)</span><b>${inr(cin-cout)}</b><span>Count and match it</span></div><div class="kpi"><span>UPI / bank received</span><b>${inr(bin)}</b></div>
+ <div class="kpi"><span>Given on credit today</span><b style="color:${credit?"var(--warn)":"inherit"}">${inr(credit)}</b><span class="muted">${dueToday.length} bill(s) fall due today</span></div></div></div>`;
+}
+
+/* ---- update notice (when hosted on the web, e.g. GitHub Pages) ---- */
+async function checkUpdate(){
+ if(!/^https?:/.test(location.protocol)||/claude\.(ai|site)|claudeusercontent/.test(location.host))return;
+ try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/name="app-version" content="([^"]+)"/);
+  if(m&&m[1]!==APP_VERSION&&!$("#upd")){const d=document.createElement("div");d.id="upd";d.className="toast";d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:70;display:flex;gap:12px;align-items:center;max-width:none";d.innerHTML=`New version ${esc(m[1])} is available <button class="btn s p" onclick="location.reload()">Update now</button>`;document.body.appendChild(d)}}catch(e){}
+}
+setTimeout(checkUpdate,8000);setInterval(checkUpdate,5*60*1000);window.addEventListener("focus",()=>checkUpdate());
+
+Object.assign(A,{
+ custclear:()=>{S.bill.partyId="";render();setTimeout(()=>{const q=$("#custq");q&&q.focus()},30)},
+ repeatlast:()=>{const st=custStats()[S.bill.partyId];if(!st||!st.last)return;const L=st.last;S.bill.lines=(L.items||[]).map(it=>{const p=prod(it.pid)||{};return{k:Math.random().toString(36).slice(2),pid:it.pid,name:it.name,size:it.size||"",hsn:it.hsn||p.hsn||"",unit:it.unit||"",batch:it.batch||"",exp:it.exp||"",qty:num(it.qty),rate:num(it.rate),disc:num(it.disc),gst:num(it.gst),incl:!!it.incl,cost:num(it.cost||p.cost)}});
+  if(multi())for(const l of S.bill.lines)l.coId=S.bill.coMode==="quick"?S.bill.coId:autoCo(l.pid,l.qty);
+  /* batches may be used up: fall back to the earliest batch in stock */
+  for(const l of S.bill.lines){const bs=batchesOf(l.pid);if(bs.length&&!bs.some(x=>x.batch===l.batch&&x.qty>0)){const pk=bs.find(x=>x.qty>0)||bs[0];l.batch=pk.batch;l.exp=pk.exp}}
+  render();toast("Items copied from "+L.no+". Check quantities and rates.")}
+});
+{const f=A.saveparty;A.saveparty=async(b,e)=>{S._created=[];await f(b,e);if(S._pickNewCust&&!$("#modal").classList.contains("on")){S._pickNewCust=false;const c=(S._created||[]).find(x=>x.c==="parties");if(c&&S.bill){S.bill.partyId=c.id;S.bill.custq=""}if(S.view==="bill")render()}}}
+{const _vb=vBill;vBill=()=>{const h=_vb();return h.replace(/<label class="f">Customer<span[\s\S]*?<\/span><\/label>/,custBox())}}
 
 if(!S.pur)newPur();
 init();
