@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.7.0">
+<meta name="app-version" content="2.8.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -210,7 +212,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="12" y="2" width="10" height="6" rx="2" fill="#ff8db5"/><path d="M10 10h14l2 5v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V15z" fill="#b8205a"/><rect x="11" y="17" width="12" height="8" rx="1.5" fill="#fff"/><path d="M13 21h8" stroke="#b8205a" stroke-width="1.6"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.7</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.8</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -300,7 +302,7 @@ function rangeCtl(f,key){
 const inR=(ds,r)=>ds>=r[0]&&ds<=r[1];
 
 function toast(msg,kind){const t=document.createElement("div");t.className="toast"+(kind?" "+kind:"");t.textContent=msg;$("#toasts").appendChild(t);setTimeout(()=>t.remove(),kind==="bad"?6000:3200)}
-function loadLib(url){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${url}"]`)){const w=()=>{const s=document.querySelector(`script[src="${url}"]`);s.dataset.ok?res():s.addEventListener("load",res)};w();return}const s=document.createElement("script");s.src=url;s.onload=()=>{s.dataset.ok="1";res()};s.onerror=()=>rej(new Error("Could not load library"));document.head.appendChild(s)})}
+function loadLib(url){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${url}"]`)){const w=()=>{const s=document.querySelector(`script[src="${url}"]`);s.dataset.ok?res():s.addEventListener("load",res)};w();return}const s=document.createElement("script");s.src=url;const sri={"jspdf.umd.min.js":"sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk","jspdf.plugin.autotable.min.js":"sha384-fCAW/rDWORTbQXSiB7mOg0QtQ5c+r0f544y6XoKjuVva0nMBlCpNUjiFeG5iMdS3","xlsx.full.min.js":"sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"}[url.split("/").pop()];if(sri){s.integrity=sri;s.crossOrigin="anonymous"}s.onload=()=>{s.dataset.ok="1";res()};s.onerror=()=>rej(new Error("Could not load library"));document.head.appendChild(s)})}
 async function saveFile(name,data){
  if(!S.dl){toast("Downloads aren't available in this view. Open the app from its claude.ai link.","bad");return false}
  try{await S.dl.save({filename:name,data});toast("Saved "+name);return true}catch(e){if(!e||e.code!=="declined")toast("Couldn't save file: "+((e&&(e.message||e.code))||"error"),"bad");return false}
@@ -353,7 +355,7 @@ function localClaude(){
  let st={};try{st=JSON.parse(localStorage.getItem(LKEY)||"{}")||{}}catch(e){st={}}
  const subs=new Set();const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(st))}catch(e){toast("Browser storage is full. Download a backup.","bad")}};
  const fire=()=>{save();setTimeout(()=>subs.forEach(f=>f()),0)};
- const put=(c,id,v)=>{(st[c]=st[c]||{})[id]=JSON.parse(JSON.stringify(v))};
+ const put=(c,id,v)=>{if(["__proto__","constructor","prototype"].includes(c)||["__proto__","constructor","prototype"].includes(id))return;(st[c]=st[c]||{})[id]=JSON.parse(JSON.stringify(v))};
  const snapDoc=(c,id)=>({exists:!!(st[c]&&st[c][id]),data:()=>st[c][id]});
  const doc=p=>{const [c,id]=p.split("/");return{onSnapshot:f=>{const g=()=>f(snapDoc(c,id));subs.add(g);g();return()=>subs.delete(g)},get:async()=>snapDoc(c,id),set:async v=>{put(c,id,v);fire()},update:async v=>{put(c,id,{...((st[c]||{})[id]||{}),...v});fire()},delete:async()=>{if(st[c])delete st[c][id];fire()},acquire:async()=>({acquired:true})}};
  const db={doc,collection:c=>({onSnapshot:f=>{const g=()=>f({docs:Object.entries(st[c]||{}).map(([id,v])=>({id,data:()=>v}))});subs.add(g);g();return()=>subs.delete(g)},doc:()=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const d=doc(c+"/"+id);d.id=id;return d}})};
@@ -1840,7 +1842,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.7.0";
+const APP_VERSION="2.8.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -1942,6 +1944,7 @@ window.addEventListener("online",()=>{netBadge();toast("Back online")});window.a
 
 
 /* ---- v2.6.1: backup & restore that works everywhere, accepts several file formats ---- */
+const BAD_KEY=k=>k==="__proto__"||k==="constructor"||k==="prototype";
 const BK_COLS=["products","parties","invoices","purchases","adjustments","payments","expenses","entries","ledgers","gstfilings","staff"];
 const BK_ALIAS={customers:"parties",suppliers:"parties",party:"parties",items:"products",product:"products",stock:"products",bills:"invoices",sales:"invoices",invoice:"invoices",purchase:"purchases",payment:"payments",receipts:"payments",expense:"expenses"};
 function fullBackup(){const o={_app:"essence-billing",_version:APP_VERSION,_at:new Date().toISOString(),settings:{main:S.set}};
@@ -1949,16 +1952,16 @@ function fullBackup(){const o={_app:"essence-billing",_version:APP_VERSION,_at:n
 function parseBackup(txt){
  let j=JSON.parse(txt);for(const w of ["data","collections","db","backup"])if(j&&j[w]&&typeof j[w]==="object"&&!Array.isArray(j[w])&&!j.products&&!j.invoices)j=j[w];
  const out={},unknown=[];
- for(const [k0,v] of Object.entries(j||{})){if(k0.startsWith("_"))continue;const k=BK_ALIAS[k0]||k0;
+ for(const [k0,v] of Object.entries(j||{})){if(k0.startsWith("_")||BAD_KEY(k0))continue;const k=BK_ALIAS[k0]||k0;
   if(k==="settings"){out.settings={main:v&&v.main?v.main:v};continue}
   if(!BK_COLS.includes(k)&&k!=="requests"){unknown.push(k0);continue}
   const m=out[k]||(out[k]={});
-  if(Array.isArray(v))v.forEach((x,n)=>{if(!x||typeof x!=="object")return;const id=String(x.id||x._id||x.uid||(k+"_"+n+"_"+Date.now().toString(36)));const {id:_a,_id:_b,...rest}=x;
+  if(Array.isArray(v))v.forEach((x,n)=>{if(!x||typeof x!=="object")return;const id=String(x.id||x._id||x.uid||(k+"_"+n+"_"+Date.now().toString(36)));if(BAD_KEY(id))return;const {id:_a,_id:_b,...rest}=x;
     if(k==="parties"&&!rest.type)rest.type=k0==="suppliers"?"supplier":"customer";m[id]=rest});
-  else if(v&&typeof v==="object")for(const [id,x] of Object.entries(v))if(x&&typeof x==="object")m[id]=x;}
+  else if(v&&typeof v==="object")for(const [id,x] of Object.entries(v))if(x&&typeof x==="object"&&!BAD_KEY(id))m[id]=x;}
  return{out,unknown};
 }
-function restoreModal(file){file.text().then(txt=>{let P;try{P=parseBackup(txt)}catch(e){toast("This file can't be read. It must be a .json backup file.","bad");return}
+function restoreModal(file){if(file.size>60*1024*1024){toast("This file is too big to be a backup (over 60 MB).","bad");return}file.text().then(txt=>{let P;try{P=parseBackup(txt)}catch(e){toast("This file can't be read. It must be a .json backup file.","bad");return}
  const cnt=Object.entries(P.out).filter(([k])=>k!=="settings").map(([k,v])=>[k,Object.keys(v).length]).filter(x=>x[1]);
  if(!cnt.length&&!P.out.settings){toast("No billing data found in this file"+(P.unknown.length?" (it has: "+P.unknown.slice(0,6).join(", ")+")":"")+". Send the file to Claude to add support for it.","bad");return}
  S._restore=P.out;
@@ -1981,7 +1984,7 @@ document.addEventListener("change",e=>{if(e.target.id!=="restorefile2"&&e.target
 /* ---- v2.7: each company is a fully separate book (own customers, products, stock, bills, accounts, GST) ---- */
 TXC.push("products","parties");
 const CO_COL=["#c2185b","#0f766e","#4338ca","#b45309"];
-const coColor=id=>{const L=cos();const k=Math.max(0,L.findIndex(c=>c.id===id));return (L[k]&&L[k].color)||CO_COL[k%CO_COL.length]};
+const coColor=id=>{const L=cos();const k=Math.max(0,L.findIndex(c=>c.id===id));const c=L[k]&&L[k].color;return /^#[0-9a-fA-F]{3,8}$/.test(c||"")?c:CO_COL[k%CO_COL.length]};
 coSwitch=function(){if(S.status!=="ok"||!multi())return S.admin&&S.status==="ok"?`<div style="padding:0 4px"><button class="btn s" style="width:100%" data-a="comanage">⚙ Add second company</button></div>`:"";
  return `<div style="padding:0 4px"><label class="small" style="color:var(--mut);display:block;margin-bottom:4px">Company (separate books)</label><select id="cosel" style="font-weight:700;border:2px solid var(--acc)">${cos().map(c=>`<option value="${esc(c.id)}" ${S.co===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}${S.admin?`<option value="__manage">⚙ Manage companies…</option>`:""}</select></div>`};
 billCoBar=()=>"";decorateCart=()=>{};coSplitCard=()=>"";
@@ -1996,6 +1999,49 @@ A.openco=b=>{S._coChosen=true;setCo(b.dataset.v);go("dash")};
  if(S.status==="ok"&&multi()){const c=coById(S.co)||{};$("#main").insertAdjacentHTML("afterbegin",`<div style="display:flex;align-items:center;gap:10px;margin:-6px 0 14px;padding:8px 14px;border-radius:10px;background:var(--acc);color:#fff;font-weight:700"><span>● ${esc(c.name||"")}</span><span style="opacity:.85;font-weight:500;font-size:13px">${esc(c.gstin||"")}</span><span style="margin-left:auto;font-size:13px;font-weight:500;opacity:.9">Separate books · switch at top-left</span></div>`)}
 }}
 document.addEventListener("change",e=>{if(e.target.id==="cosel"&&e.target.value!=="__manage")S._coChosen=true},true);
+
+
+/* ---- v2.8 security: PIN lock for the offline/website version, frame protection ---- */
+if(HOSTED&&window.top!==window.self){try{window.top.location=window.location.href}catch(e){document.documentElement.innerHTML="<p style='font:16px sans-serif;padding:20px'>For safety this app can't be opened inside another website.</p>"}}
+const LOCKKEY="essence_lock_v1";
+const getLock=()=>{try{return JSON.parse(localStorage.getItem(LOCKKEY)||"null")}catch(e){return null}};
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function pinHash(pin,salt,iter){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:ub64(salt),iterations:iter},k,256))}
+async function setPin(pin){const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const iter=200000;const rc=Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("").replace(/(.{3})(?=.)/g,"$1-");
+ const L={salt,iter,hash:await pinHash(pin,salt,iter),rhash:await pinHash(rc.replace(/-/g,""),salt,iter),idle:num((getLock()||{}).idle)||10};localStorage.setItem(LOCKKEY,JSON.stringify(L));return rc}
+let lockFails=0,lockUntil=0,idleT=0;
+function showLock(){const L=getLock();if(!L||$("#lockscr"))return;document.getElementById("app").style.visibility="hidden";closeModal();
+ const d=document.createElement("div");d.id="lockscr";d.style.cssText="position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:16px";
+ d.innerHTML=`<form class="card" id="lockform" style="width:min(380px,100%);text-align:center;padding:28px"><div style="font-size:40px">🔒</div><h1 style="margin:6px 0 4px">${esc(S.set.name||"Essence Billing")}</h1><p class="muted" style="margin-top:0">Enter your PIN to open the app</p>
+ <input id="lockpin" type="password" inputmode="numeric" autocomplete="current-password" style="text-align:center;font-size:24px;letter-spacing:.3em;min-height:54px" maxlength="12" autofocus>
+ <div id="lockmsg" class="small" style="min-height:20px;margin:8px 0;color:var(--bad)"></div><button class="btn p" style="width:100%;min-height:48px">Unlock</button>
+ <button type="button" class="btn s" id="lockforgot" style="margin-top:12px;border:0;background:none;color:var(--mut)">Forgot PIN? Use recovery code</button></form>`;document.body.appendChild(d);
+ const f=$("#lockform");let rec=false;
+ $("#lockforgot").onclick=()=>{rec=true;$("#lockpin").value="";$("#lockpin").type="text";$("#lockpin").removeAttribute("inputmode");$("#lockpin").style.letterSpacing=".1em";$("#lockpin").placeholder="Recovery code";$("#lockmsg").style.color="var(--mut)";$("#lockmsg").textContent="Type the recovery code shown when the PIN was set.";$("#lockpin").focus()};
+ f.onsubmit=async e=>{e.preventDefault();const now=Date.now();if(now<lockUntil){$("#lockmsg").textContent="Too many tries. Wait "+Math.ceil((lockUntil-now)/1000)+" seconds.";return}
+  const v=$("#lockpin").value.trim().toUpperCase().replace(/-/g,"");const h=await pinHash(rec?v:$("#lockpin").value.trim(),L.salt,L.iter);
+  if(h===(rec?L.rhash:L.hash)){lockFails=0;d.remove();document.getElementById("app").style.visibility="";bumpIdle();if(rec){localStorage.removeItem(LOCKKEY);toast("PIN removed using the recovery code. Set a new PIN in Business setup.")}}
+  else{lockFails++;$("#lockpin").value="";$("#lockmsg").style.color="var(--bad)";if(lockFails>=5){lockUntil=Date.now()+Math.min(300,30*2**(lockFails-5))*1000;$("#lockmsg").textContent="Wrong 5 times. Locked for a while."}else $("#lockmsg").textContent=(rec?"Wrong recovery code":"Wrong PIN")+" ("+(5-lockFails)+" tries left)"}};
+ setTimeout(()=>{const p=$("#lockpin");p&&p.focus()},50);
+}
+function bumpIdle(){clearTimeout(idleT);const L=getLock();if(!L||!S.offline)return;idleT=setTimeout(showLock,(num(L.idle)||10)*60000)}
+["mousedown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{if(!$("#lockscr"))bumpIdle()},{passive:true}));
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S.offline&&getLock())S._hiddenAt=Date.now();else if(S._hiddenAt&&Date.now()-S._hiddenAt>(num((getLock()||{}).idle)||10)*60000){S._hiddenAt=0;showLock()}});
+function lockCard(){if(!S.offline)return"";const L=getLock();return `<div class="card" style="margin-top:14px"><h2>App lock (PIN)</h2><p class="small muted" style="margin-top:0">${L?`On. The app asks for the PIN when it opens and after ${num(L.idle)||10} minutes without use.`:"Off. Anyone using this computer can open the app and see all bills and accounts."}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">${L?`<button class="btn" data-a="lockchange">Change PIN</button><button class="btn" data-a="locknow">🔒 Lock now</button><label class="f" style="max-width:200px">Auto-lock after<select id="lockidle">${[5,10,15,30,60].map(m=>`<option value="${m}" ${(num(L.idle)||10)===m?"selected":""}>${m} minutes</option>`).join("")}</select></label><button class="btn d" data-a="lockoff">Turn off PIN</button>`:`<button class="btn g" data-a="lockchange">Set a PIN</button>`}</div></div>`}
+function pinModal(mode){const L=getLock();modal(L?"Change PIN":"Set a PIN",`<div class="form">${L?`<label class="f w">Current PIN<input id="pn_old" type="password" inputmode="numeric" maxlength="12"></label>`:""}<label class="f">New PIN (4–12 digits)<input id="pn_new" type="password" inputmode="numeric" maxlength="12"></label><label class="f">Type it again<input id="pn_new2" type="password" inputmode="numeric" maxlength="12"></label></div><p class="small muted">Avoid easy PINs like 1234 or a birth year.</p>`,`<button class="btn" data-mclose>Cancel</button><button class="btn g" data-a="savepin">Save PIN</button>`)}
+Object.assign(A,{
+ lockchange:()=>pinModal(),locknow:()=>showLock(),
+ savepin:async()=>{const L=getLock();const n=$("#pn_new").value.trim();if(L&&(await pinHash($("#pn_old").value.trim(),L.salt,L.iter))!==L.hash){toast("Current PIN is wrong.","bad");return}
+  if(!/^\d{4,12}$/.test(n)){toast("PIN must be 4 to 12 digits.","bad");return}if(n!==$("#pn_new2").value.trim()){toast("The two PINs don't match.","bad");return}
+  if(/^(\d)\1+$/.test(n)||"0123456789012".includes(n)||"9876543210".includes(n)){toast("That PIN is too easy to guess. Choose another.","bad");return}
+  const rc=await setPin(n);modal("PIN saved",`<p style="margin-top:0">Write down this <b>recovery code</b> and keep it safe (not on this computer). It's the only way in if the PIN is forgotten.</p><div style="font:700 26px/1.3 monospace;letter-spacing:.08em;text-align:center;padding:14px;border:2px dashed var(--acc);border-radius:12px">${esc(rc)}</div><p class="small muted">It is shown only once.</p>`,`<button class="btn p" data-mclose>I've written it down</button>`,{nofocus:true});bumpIdle();render(true)},
+ lockoff:async()=>{const L=getLock();if(!L)return;const p=prompt("Enter your current PIN to turn the lock off:");if(p===null)return;if((await pinHash(p.trim(),L.salt,L.iter))!==L.hash){toast("Wrong PIN.","bad");return}localStorage.removeItem(LOCKKEY);toast("PIN lock turned off");render(true)}
+});
+document.addEventListener("change",e=>{if(e.target.id==="lockidle"){const L=getLock();if(L){L.idle=num(e.target.value);localStorage.setItem(LOCKKEY,JSON.stringify(L));bumpIdle();toast("Auto-lock set to "+L.idle+" minutes")}}});
+{const _vs3=vSetup;vSetup=()=>_vs3()+lockCard()}
+{const _wn=renderNav;renderNav=function(){_wn();if(S.offline&&getLock()&&S.status==="ok"){const w=$("#who");if(w&&!w.querySelector("[data-a=locknow]"))w.insertAdjacentHTML("afterbegin",`<button class="btn s" data-a="locknow" style="width:100%;margin-bottom:8px">🔒 Lock now</button>`)}}}
+if(getLock()&&(!window.claude||!window.claude.use))setTimeout(showLock,0);
 
 if(!S.pur)newPur();
 init();
