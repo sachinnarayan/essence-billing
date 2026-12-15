@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.8.0">
+<meta name="app-version" content="2.8.1">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -211,7 +211,7 @@ table{font-size:13px}
 <div id="app">
   <aside id="rail">
     <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="12" y="2" width="10" height="6" rx="2" fill="#ff8db5"/><path d="M10 10h14l2 5v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V15z" fill="#b8205a"/><rect x="11" y="17" width="12" height="8" rx="1.5" fill="#fff"/><path d="M13 21h8" stroke="#b8205a" stroke-width="1.6"/></svg>
+      <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
       <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.8</small></div>
     </div>
     <div id="cosw"></div>
@@ -1842,7 +1842,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.8.0";
+const APP_VERSION="2.8.1";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2012,7 +2012,7 @@ async function setPin(pin){const salt=b64(crypto.getRandomValues(new Uint8Array(
 let lockFails=0,lockUntil=0,idleT=0;
 function showLock(){const L=getLock();if(!L||$("#lockscr"))return;document.getElementById("app").style.visibility="hidden";closeModal();
  const d=document.createElement("div");d.id="lockscr";d.style.cssText="position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:16px";
- d.innerHTML=`<form class="card" id="lockform" style="width:min(380px,100%);text-align:center;padding:28px"><div style="font-size:40px">🔒</div><h1 style="margin:6px 0 4px">${esc(S.set.name||"Essence Billing")}</h1><p class="muted" style="margin-top:0">Enter your PIN to open the app</p>
+ d.innerHTML=`<form class="card" id="lockform" style="width:min(380px,100%);text-align:center;padding:28px"><svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg><h1 style="margin:6px 0 4px">${esc(S.set.name||"Essence Billing")}</h1><p class="muted" style="margin-top:0">Enter your PIN to open the app</p>
  <input id="lockpin" type="password" inputmode="numeric" autocomplete="current-password" style="text-align:center;font-size:24px;letter-spacing:.3em;min-height:54px" maxlength="12" autofocus>
  <div id="lockmsg" class="small" style="min-height:20px;margin:8px 0;color:var(--bad)"></div><button class="btn p" style="width:100%;min-height:48px">Unlock</button>
  <button type="button" class="btn s" id="lockforgot" style="margin-top:12px;border:0;background:none;color:var(--mut)">Forgot PIN? Use recovery code</button></form>`;document.body.appendChild(d);
@@ -2042,6 +2042,14 @@ document.addEventListener("change",e=>{if(e.target.id==="lockidle"){const L=getL
 {const _vs3=vSetup;vSetup=()=>_vs3()+lockCard()}
 {const _wn=renderNav;renderNav=function(){_wn();if(S.offline&&getLock()&&S.status==="ok"){const w=$("#who");if(w&&!w.querySelector("[data-a=locknow]"))w.insertAdjacentHTML("afterbegin",`<button class="btn s" data-a="locknow" style="width:100%;margin-bottom:8px">🔒 Lock now</button>`)}}}
 if(getLock()&&(!window.claude||!window.claude.use))setTimeout(showLock,0);
+
+
+/* ---- v2.8.1: Balanced Books logo (company colour) as browser-tab icon ---- */
+const LOGO_INNER='<path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/>';
+function setFavicon(){const c=getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#c2185b";const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="${c}"/>${LOGO_INNER}</svg>`;
+ let l=document.querySelector("link[rel=icon]");if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l)}const href="data:image/svg+xml,"+encodeURIComponent(svg);if(l.href!==href)l.href=href}
+{const _r4=render;render=function(...a){_r4.apply(this,a);try{setFavicon()}catch(e){}}}
+setFavicon();
 
 if(!S.pur)newPur();
 init();
