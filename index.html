@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.8.1">
+<meta name="app-version" content="2.9.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +212,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.8</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.9</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -1842,7 +1842,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.8.1";
+const APP_VERSION="2.9.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2050,6 +2050,52 @@ function setFavicon(){const c=getComputedStyle(document.documentElement).getProp
  let l=document.querySelector("link[rel=icon]");if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l)}const href="data:image/svg+xml,"+encodeURIComponent(svg);if(l.href!==href)l.href=href}
 {const _r4=render;render=function(...a){_r4.apply(this,a);try{setFavicon()}catch(e){}}}
 setFavicon();
+
+
+/* ---- v2.9: export / import customers & suppliers (same Excel layout both ways) ---- */
+const PCOLS=["Type","Name","Phone","Email","GSTIN","State","Address","Opening balance","Credit limit","Credit days"];
+function partyRows(type){return S.d.parties.filter(p=>!p.sister&&(type==="all"||p.type===type)).sort((a,b)=>a.type.localeCompare(b.type)||a.name.localeCompare(b.name))
+ .map(p=>[p.type==="supplier"?"Supplier":"Customer",p.name||"",p.phone||"",p.email||"",p.gstin||"",p.state?p.state+" - "+stateName(p.state):"",p.address||"",num(p.opening)||"",num(p.creditLimit)||"",p.creditDays??""])}
+async function exportParties(type){const co=multi()?coShort(curCo())+"-":"";const nm=type==="all"?"Customers-and-suppliers":type==="customer"?"Customers":"Suppliers";
+ await exportXLSX(`${nm}-${co}${today()}.xlsx`,[{name:nm.slice(0,31),rows:[PCOLS,...partyRows(type)]}])}
+function stateCode(v){v=String(v||"").trim();if(!v)return"";const m=v.match(/^(\d{1,2})/);if(m){const c=m[1].padStart(2,"0");if(STATES.some(s=>s[0]===c))return c}
+ const lc=v.toLowerCase().replace(/^\d+\s*-\s*/,"");const s=STATES.find(x=>x[1].toLowerCase()===lc);return s?s[0]:""}
+async function readPartyFile(file){
+ let rows;if(/\.csv$/i.test(file.name)||file.type==="text/csv")rows=parseCSV(await file.text());
+ else{await loadLib(LIB.xlsx);const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false})}
+ const hi=rows.findIndex(r=>r.some(c=>String(c).trim().toLowerCase()==="name"));if(hi<0)throw new Error("No 'Name' column found");
+ const H=rows[hi].map(c=>String(c).trim().toLowerCase());const col=k=>H.indexOf(k.toLowerCase());
+ const g=(r,k)=>{const i=col(k);return i<0?"":String(r[i]??"").trim()};const out=[],bad=[];
+ rows.slice(hi+1).forEach((r,n)=>{const name=g(r,"Name");if(!name)return;const t=g(r,"Type").toLowerCase();const gst=g(r,"GSTIN").toUpperCase();
+  const p={type:t.startsWith("s")?"supplier":t.startsWith("c")?"customer":S.f.party.tab,name,phone:g(r,"Phone"),email:g(r,"Email"),gstin:gst,state:stateCode(g(r,"State"))||(gst&&STATES.some(s=>s[0]===gst.slice(0,2))?gst.slice(0,2):""),address:g(r,"Address"),opening:r2(g(r,"Opening balance").replace(/[₹,\s]/g,"")),creditLimit:r2(g(r,"Credit limit").replace(/[₹,\s]/g,""))};
+  const cd=g(r,"Credit days");if(cd!=="")p.creditDays=num(cd);
+  if(gst&&!GSTIN_RE.test(gst))bad.push(`Row ${hi+n+2}: ${name}: GSTIN "${gst}" looks wrong (imported without it)`),p.gstin="";
+  out.push(p)});
+ return{out,bad};
+}
+const pKey=p=>p.type+"|"+(p.gstin?"G"+p.gstin:"N"+p.name.toLowerCase().replace(/\s+/g," ")+"|"+(p.phone||"").replace(/\D/g,""));
+function importPartiesModal(file){readPartyFile(file).then(({out,bad})=>{
+ if(!out.length){toast("No rows with a Name found in this file.","bad");return}
+ const ex=new Map(S.d.parties.map(p=>[pKey(p),p]));const seen=new Set();const plan=[];
+ for(const p of out){const k=pKey(p);if(seen.has(k))continue;seen.add(k);plan.push({p,old:ex.get(k)||null})}
+ const nNew=plan.filter(x=>!x.old).length,nUpd=plan.length-nNew;S._pimp=plan;
+ modal("Import customers & suppliers",`<p style="margin-top:0">From <b>${esc(file.name)}</b>${multi()?` into <b>${esc(coName(curCo()))}</b>`:""}:</p>
+ <div class="kpis"><div class="kpi k-ok"><span>New</span><b>${nNew}</b></div><div class="kpi k-i"><span>Already in app (will update)</span><b>${nUpd}</b></div><div class="kpi"><span>Customers / suppliers</span><b>${plan.filter(x=>x.p.type==="customer").length} / ${plan.filter(x=>x.p.type==="supplier").length}</b></div></div>
+ ${bad.length?`<div class="banner">${bad.slice(0,8).map(esc).join("<br>")}${bad.length>8?"<br>…":""}</div>`:""}
+ <div class="scroll" style="max-height:260px"><table><thead><tr><th></th><th>Type</th><th>Name</th><th>Phone</th><th>GSTIN</th></tr></thead><tbody>${plan.slice(0,200).map(x=>`<tr><td><span class="tag ${x.old?"":"ok"}">${x.old?"Update":"New"}</span></td><td>${x.p.type}</td><td>${esc(x.p.name)}</td><td>${esc(x.p.phone)}</td><td>${esc(x.p.gstin)}</td></tr>`).join("")}</tbody></table></div>
+ <p class="small muted">Same customer is matched by GSTIN, or by name + phone, so nothing is duplicated. Opening balance is updated only if the file has one.</p>`,
+ `<button class="btn" data-mclose>Cancel</button><button class="btn g" data-a="dopimp">Import ${plan.length}</button>`,{wide:true,nofocus:true})
+}).catch(e=>toast("Couldn't read this file: "+(e.message||"")+". Use the Excel file from Export as the template.","bad"))}
+Object.assign(A,{
+ pexp:b=>exportParties(b.dataset.v),
+ ptemplate:()=>exportXLSX("Customers-suppliers-template.xlsx",[{name:"Parties",rows:[PCOLS,["Customer","Ruba Kumaran","9876543210","","","33 - Tamil Nadu","Chennai","","",30],["Supplier","Lux Flavours","","","29ABCDE1234F1Z5","29 - Karnataka","Bengaluru","","",""]]}]),
+ dopimp:async()=>{const P=S._pimp;if(!P)return;closeModal();toast("Importing… please wait");let n=0,f=0;
+  for(const {p,old} of P){try{if(old){const u={...p,updatedAt:Date.now()};for(const k of ["phone","email","gstin","state","address","creditDays"])if(u[k]===""||u[k]===undefined)delete u[k];if(!p.opening)delete u.opening;if(!p.creditLimit)delete u.creditLimit;await S.db.doc("parties/"+old.id).update(u)}
+   else await S.db.collection("parties").doc().set({...p,createdAt:Date.now(),createdBy:S.uid||""});n++}catch(e){f++}}
+  S._pimp=null;toast(`Imported ${n}`+(f?`, ${f} failed`:""),f?"bad":"")}
+});
+{const _vp=vParties;vParties=()=>{const h=_vp();const t=S.f.party.tab;return h.replace('<div class="acts">',`<div class="acts"><button class="btn i" data-a="pexp" data-v="${t}">⬇ Export ${t}s</button><button class="btn i" data-a="pexp" data-v="all">⬇ Export all</button>${can("parties")?`<label class="btn i">⬆ Import<input type="file" id="pimpfile" accept=".xlsx,.xls,.csv" hidden></label><button class="btn s" data-a="ptemplate" title="Blank Excel with the right columns">Template</button>`:""}`)}}
+document.addEventListener("change",e=>{if(e.target.id!=="pimpfile")return;const f=e.target.files[0];e.target.value="";if(f)importPartiesModal(f)});
 
 if(!S.pur)newPur();
 init();
