@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.12.2">
+<meta name="app-version" content="2.13.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +212,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.12</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.13</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -1846,7 +1846,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.12.2";
+const APP_VERSION="2.13.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2241,6 +2241,70 @@ document.addEventListener("click",e=>{const d=e.target.closest('[data-a="delinv"
 /* ---- v2.12.1: expiry only with a batch; warn when billing an expired batch ---- */
 {const _ab2=addToBill;addToBill=function(pid){_ab2(pid);if(S.bill)for(const l of S.bill.lines)if(!l.batch)l.exp=""}}
 {const _rc2=renderCart;renderCart=function(){_rc2();if(!S.bill)return;const t=today();for(const tr of document.querySelectorAll("#cart tr[data-k]")){const l=S.bill.lines.find(x=>x.k===tr.dataset.k);const nm=tr.querySelector("td.nm");if(!l||!nm||nm.querySelector(".exptag"))continue;if(l.batch&&l.exp&&l.exp<t)nm.insertAdjacentHTML("beforeend",`<div class="exptag" style="margin-top:4px"><span class="tag b">⚠ Batch ${esc(l.batch)} expired ${fd(l.exp)}</span></div>`)}}}
+
+
+/* ---- v2.13: daily Google Drive backup per company via a Google Apps Script link (no Drive app, no Google sign-in in the app) ---- */
+try{localStorage.removeItem(GDKEY)}catch(e){}            /* retire the old Client-ID method */
+const GAS_TPL="// Essence Billing \u2014 daily backup receiver. Saves backup files into THIS Google account's Drive.\nconst SECRET = \"__SECRET__\";            // must match the app; do not share\nconst FOLDER = \"Essence Billing Backups\";\nconst KEEP_DAYS = 90;                    // older backups are moved to Bin\n\nfunction doPost(e) {\n  try {\n    const req = JSON.parse(e.postData.contents);\n    if (req.secret !== SECRET) return out({ ok: false, error: \"Wrong secret code\" });\n    const folder = getFolder();\n    if (req.action === \"test\") return out({ ok: true, folder: folder.getName(), url: folder.getUrl(), account: Session.getEffectiveUser().getEmail() });\n    const name = String(req.name || \"\").replace(/[^\\w.\\-]/g, \"_\");\n    if (!/\\.json$/.test(name)) return out({ ok: false, error: \"Bad file name\" });\n    const old = folder.getFilesByName(name);\n    while (old.hasNext()) old.next().setTrashed(true);\n    const f = folder.createFile(name, req.data, \"application/json\");\n    cleanup(folder);\n    return out({ ok: true, id: f.getId(), url: folder.getUrl(), account: Session.getEffectiveUser().getEmail() });\n  } catch (err) {\n    return out({ ok: false, error: String(err) });\n  }\n}\nfunction doGet() { return out({ ok: true, app: \"Essence Billing backup receiver\" }); }\nfunction getFolder() { const it = DriveApp.getFoldersByName(FOLDER); return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER); }\nfunction cleanup(folder) { const cut = Date.now() - KEEP_DAYS * 864e5; const it = folder.getFiles(); while (it.hasNext()) { const f = it.next(); if (f.getDateCreated().getTime() < cut) f.setTrashed(true); } }\nfunction out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n";
+const GSKEY="essence_gsbackup";
+const gsAll=()=>{try{return JSON.parse(localStorage.getItem(GSKEY)||"{}")||{}}catch(e){return{}}};
+const gsGet=co=>gsAll()[co]||{};
+const gsPut=(co,v)=>{const a=gsAll();a[co]={...(a[co]||{}),...v};try{localStorage.setItem(GSKEY,JSON.stringify(a))}catch(e){}};
+const gsOk=co=>{const c=gsGet(co);return !!(c.url&&c.secret&&c.verified)};
+const GS_URL=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+const GSB={busy:{},err:{}};
+function gsSecret(co){let c=gsGet(co);if(!c.secret){c={secret:Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>x.toString(16).padStart(2,"0")).join("")};gsPut(co,c)}return gsGet(co).secret}
+const gsScript=co=>GAS_TPL.replace("__SECRET__",gsSecret(co));
+async function gsCall(url,body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),redirect:"follow"});const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error(/<html/i.test(t)?"Google returned a web page. Check the deployment: 'Who has access' must be 'Anyone'.":"Unexpected reply from Google")}if(!j.ok)throw new Error(j.error||"Google refused the backup");return j}
+function coData(co){const all=JSON.parse(window._localDump());const out={_app:"essence-billing",_version:APP_VERSION,_at:new Date().toISOString(),_company:co,_companyName:coName(co)};
+ for(const [c,docs] of Object.entries(all)){if(!docs||typeof docs!=="object")continue;if(TXC.includes(c)){out[c]={};for(const [id,v] of Object.entries(docs))if(coOf(v)===co)out[c][id]=v}else out[c]=docs}return out}
+async function gsUpload(co,why){const c=gsGet(co);if(!c.url||!c.secret||GSB.busy[co])return false;GSB.busy[co]=true;
+ try{const name=`${(coShort(co)||"CO").replace(/[^\w]/g,"")}-Backup-${today()}.json`;const d=coData(co);d._reason=why||"daily";
+  const j=await gsCall(c.url,{secret:c.secret,action:"save",name,data:JSON.stringify(d)});gsPut(co,{lastDay:today(),lastAt:Date.now(),folderUrl:j.url||c.folderUrl,account:j.account||c.account});GSB.err[co]="";return true}
+ catch(e){GSB.err[co]=e.message||"failed";return false}finally{GSB.busy[co]=false;try{renderNav()}catch(e){}}}
+async function gsDaily(){if(!S.offline||!navigator.onLine||S.status!=="ok")return;for(const c of cos())if(gsOk(c.id)&&gsGet(c.id).lastDay!==today())await gsUpload(c.id,"daily")}
+setTimeout(gsDaily,4000);setInterval(gsDaily,30*60e3);window.addEventListener("online",()=>setTimeout(gsDaily,3000));
+function gsBadge(){if(!S.offline||!HOSTED)return"";const co=curCo();if(!gsOk(co))return"";const g=gsGet(co);const ok=g.lastDay===today();const old=!g.lastAt||Date.now()-g.lastAt>2*864e5;
+ return `<div class="small" style="margin-bottom:8px;font-weight:600;color:${old?"var(--bad)":ok?"var(--ok)":"var(--warn)"}">${old?"⚠":"☁"} ${multi()?esc(coShort(co))+" ":""}Drive backup: ${ok?"today ✓":g.lastAt?fd(dstr(new Date(g.lastAt))):"not yet"}</div>`}
+function gsCard(){if(!S.offline||!HOSTED)return"";const co=curCo();const g=gsGet(co);const nm=multi()?coName(co):"this business";
+ if(gsOk(co))return `<div class="card" style="margin-top:14px"><h2>Google Drive backup (daily)${multi()?" · "+esc(coName(co)):""}</h2>
+  <div class="list"><div class="li"><span>Google account</span><b>${esc(g.account||"—")}</b></div><div class="li"><span>Drive folder</span>${g.folderUrl?`<a href="${esc(g.folderUrl)}" target="_blank" rel="noopener"><b>Essence Billing Backups ↗</b></a>`:"<b>Essence Billing Backups</b>"}</div>
+  <div class="li"><span>Last upload</span><b>${g.lastAt?fd(dstr(new Date(g.lastAt)))+" "+new Date(g.lastAt).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"not yet"}</b></div>${GSB.err[co]?`<div class="li"><span>Last problem</span><b style="color:var(--bad)">${esc(GSB.err[co])}</b></div>`:""}</div>
+  <p class="small muted">Uploads once a day (first time the app opens) as <b>${esc(coShort(co))}-Backup-YYYY-MM-DD.json</b>. Keeps 90 days.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g" data-a="gsnow">☁ Back up now</button><button class="btn d" data-a="gsoff">Disconnect</button></div></div>`;
+ return `<div class="card" style="margin-top:14px"><h2>Google Drive backup (daily)${multi()?" · "+esc(coName(co)):""}</h2>
+ <p class="small muted" style="margin-top:0">Backs up ${esc(nm)} to its own Google account once a day. Nothing to install. One-time setup, about 5 minutes:</p>
+ <ol class="small" style="padding-left:18px;line-height:1.8;margin:0 0 10px">
+  <li>Click <b>Copy script</b> below.</li>
+  <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener"><b>script.google.com → New project</b></a>, signed in with <b>${esc(nm)}'s Gmail</b>. Delete everything there, paste, and press <b>Save</b> (💾).</li>
+  <li>Click <b>Deploy → New deployment</b> → gear ⚙ → <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b> → <b>Deploy</b>.</li>
+  <li>Click <b>Authorize access</b> → choose the same Gmail → <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. (It's your own script, so Google shows this warning.)</li>
+  <li>Copy the <b>Web app URL</b> (ends with <code>/exec</code>), paste it below and press <b>Test &amp; connect</b>.</li></ol>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn i" data-a="gscopy">📋 Copy script</button><details><summary class="small muted" style="cursor:pointer;padding-top:10px">Show script</summary><textarea id="gs_script" readonly rows="8" style="font:12px monospace;margin-top:6px">${esc(gsScript(co))}</textarea></details></div>
+ <div class="form"><label class="f w">Web app URL<input id="gs_url" value="${esc(g.url||"")}" placeholder="https://script.google.com/macros/s/…/exec"></label></div>
+ <div style="margin-top:12px"><button class="btn g" data-a="gstest">Test &amp; connect</button></div>${GSB.err[co]?`<p class="small" style="color:var(--bad)">${esc(GSB.err[co])}</p>`:""}</div>`}
+Object.assign(A,{
+ gscopy:async()=>{const t=gsScript(curCo());try{await navigator.clipboard.writeText(t);toast("Script copied. Paste it in script.google.com")}catch(e){const a=$("#gs_script");if(a){a.closest("details").open=true;a.select();document.execCommand&&document.execCommand("copy");toast("Script selected. Press Ctrl+C to copy")}}},
+ gstest:async b=>{const co=curCo();const url=($("#gs_url").value||"").trim();if(!GS_URL.test(url)){toast("Paste the Web app URL. It starts with https://script.google.com/macros/s/ and ends with /exec","bad");return}
+  b.disabled=true;b.textContent="Testing…";
+  try{const j=await gsCall(url,{secret:gsSecret(co),action:"test"});gsPut(co,{url,verified:true,account:j.account||"",folderUrl:j.url||""});GSB.err[co]="";toast("Connected to "+(j.account||"Google Drive")+". Uploading first backup…");await gsUpload(co,"first");toast("First backup is in Google Drive")}
+  catch(e){gsPut(co,{url,verified:false});GSB.err[co]=e.message;toast("Couldn't connect: "+e.message,"bad")}finally{render(true)}},
+ gsnow:async()=>{const co=curCo();if(await gsUpload(co,"manual"))toast("Backup uploaded to Google Drive");else toast("Upload failed: "+(GSB.err[co]||""),"bad");render(true)},
+ gsoff:async()=>{if(!(await ask("Stop the daily Google Drive backup for this company? Files already in Drive stay there.","Disconnect")))return;const a=gsAll();delete a[curCo()];try{localStorage.setItem(GSKEY,JSON.stringify(a))}catch(e){};render(true)}
+});
+/* replace the old Drive card and badge with the new ones */
+gdCard=()=>gsCard();gdBadge=()=>gsBadge();
+{const _wn4=renderNav;renderNav=function(){_wn4();if(S.offline&&S.status==="ok"&&HOSTED){const w=$("#who");if(w){const o=w.querySelector("#gsbadge");if(o)o.remove();const h=gsBadge();if(h)w.insertAdjacentHTML("afterbegin",`<div id="gsbadge">${h}</div>`)}}}}
+/* before a restore: upload today's state first */
+{const f=A.dorestore;A.dorestore=async(b,...r)=>{for(const c of cos())if(gsOk(c.id))await gsUpload(c.id,"before-restore");return f(b,...r)}}
+/* single-company backup files: "Replace" only replaces that company's data */
+{const _rm=restoreModal;restoreModal=function(file){file.text().then(t=>{let co=null;try{co=JSON.parse(t)._company||null}catch(e){}S._restoreCo=co&&coById(co)?co:null;_rm(file);
+  if(S._restoreCo)setTimeout(()=>{const r=document.querySelector('[data-a=dorestore][data-v=replace]');if(r)r.textContent="Replace "+coName(S._restoreCo)+" data only";const p=document.querySelector("#modal .mbody");if(p)p.insertAdjacentHTML("afterbegin",`<div class="banner info">This backup is for <b>${esc(coName(S._restoreCo))}</b> only. The other company is not touched.</div>`)},60)})}}
+{const f=A.dorestore;A.dorestore=async(b,...r)=>{const co=S._restoreCo;if(b.dataset.v!=="replace"||!co||!S.offline)return f(b,...r);const D=S._restore;if(!D)return;
+ if(!(await ask(`Replace all of ${coName(co)}'s data with this backup? The other company is not changed.`,"Replace")))return;
+ const cur=JSON.parse(window._localDump());for(const c of TXC){if(!cur[c])continue;for(const id of Object.keys(cur[c]))if(coOf(cur[c][id])===co)delete cur[c][id]}
+ for(const [c,docs] of Object.entries(D)){if(c==="settings")continue;cur[c]=cur[c]||{};for(const [id,v] of Object.entries(docs))cur[c][id]={...v,coId:TXC.includes(c)?(v.coId||co):v.coId}}
+ window._localLoad(JSON.stringify(cur));S._restore=null;S._restoreCo=null;closeModal();toast(coName(co)+" restored from backup")}}
 
 if(!S.pur)newPur();
 init();
