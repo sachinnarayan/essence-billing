@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.13.2">
+<meta name="app-version" content="2.13.3">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1846,7 +1846,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.13.2";
+const APP_VERSION="2.13.3";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2114,14 +2114,18 @@ async function abPick(){try{const h=await window.showDirectoryPicker({id:"essenc
 async function abAllow(){if(!AB.handle)return abPick();try{AB.perm=await AB.handle.requestPermission({mode:"readwrite"});if(AB.perm==="granted"){toast("Auto-backup resumed");await abRun("resume")}}catch(e){}renderNav()}
 async function abRun(why){
  if(!AB.handle||AB.perm!=="granted"||AB.busy||!window._localDump)return false;AB.busy=true;
- try{const ts=new Date();const nm=`Essence-Backup-${dstr(ts)}.json`;
-  const fh=await AB.handle.getFileHandle(nm,{create:true});const w=await fh.createWritable();
-  const data=JSON.parse(window._localDump());data._app="essence-billing";data._version=APP_VERSION;data._at=ts.toISOString();data._reason=why||"auto";
-  await w.write(JSON.stringify(data));await w.close();
+ try{const day=today();
+  /* each company gets its own sub-folder and its own file, with only its own data */
+  for(const c of cos()){
+   const fname=(String(c.name||c.short||"Company").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"Company").slice(0,60);
+   const dir=await AB.handle.getDirectoryHandle(fname,{create:true});
+   const pre=(coShort(c.id)||"CO").replace(/[^\w]/g,"");
+   const d=coData(c.id);d._reason=why||"daily";
+   const fh=await dir.getFileHandle(`${pre}-Backup-${day}.json`,{create:true});const w=await fh.createWritable();await w.write(JSON.stringify(d));await w.close();
+   const L=[];for await(const [n,h] of dir.entries())if(h.kind==="file"&&/-Backup-\d{4}-\d\d-\d\d\.json$/.test(n))L.push(n);
+   const dk=n=>n.slice(-15);L.sort((a,b)=>dk(b).localeCompare(dk(a)));for(const n of L.slice(90)){try{await dir.removeEntry(n)}catch(e){}}
+  }
   AB.last=Date.now();try{localStorage.setItem(ABKEY,String(AB.last))}catch(e){}
-  /* keep the newest 30 */
-  const L=[];for await(const [n,h] of AB.handle.entries())if(h.kind==="file"&&/^essence-backup-\d{4}-\d\d-\d\d.*\.json$/i.test(n))L.push(n);
-  const dk=n=>n.replace(/^essence-backup-/i,"");L.sort((a,b)=>dk(b).localeCompare(dk(a)));for(const n of L.slice(90)){try{await AB.handle.removeEntry(n)}catch(e){}}
   renderNav();return true}
  catch(e){if(e&&e.name==="NotAllowedError"){AB.perm="prompt"}else toast("Auto-backup failed: "+(e.message||e.name),"bad");renderNav();return false}
  finally{AB.busy=false}}
@@ -2136,7 +2140,7 @@ function abBadge(){if(!S.offline)return"";const old=!AB.last||Date.now()-AB.last
  return `<div class="small" style="margin-bottom:8px;font-weight:600;color:${old?"var(--bad)":"var(--ok)"}">${old?"⚠":"✓"} Last backup: ${abAgo()}</div>`}
 function abCard(){if(!S.offline)return"";const ok=AB.handle&&AB.perm==="granted";
  return `<div class="card" style="margin-top:14px"><h2>Automatic backup</h2>${!abSupported()?`<p class="small muted" style="margin-top:0">Auto-backup needs Chrome or Edge. Use "Download backup" above regularly.</p>`:`
- <p class="small muted" style="margin-top:0">Saves one backup file a day into a folder automatically, named <b>Essence-Backup-YYYY-MM-DD.json</b> (both companies). It runs the first time the app is opened each day and before a restore; <b>Back up now</b> updates that day's file. Keeps the last 90 days.<br><b>Tip:</b> choose a folder inside <b>Google Drive</b> (install "Google Drive for desktop", then pick e.g. <i>G:\\My Drive\\Essence Backups</i>), so every backup is also copied to the cloud.</p>
+ <p class="small muted" style="margin-top:0">Saves one backup a day for each company, in its own sub-folder inside the folder you choose: <i>Essence Backups › P. Singaravelu › PS-Backup-YYYY-MM-DD.json</i> and <i>Essence Backups › NVR Marketing › NVR-Backup-YYYY-MM-DD.json</i>. Each file has only that company&#39;s data. It runs the first time the app is opened each day and before a restore; <b>Back up now</b> updates that day's file. Keeps the last 90 days.<br><b>Tip:</b> choose a folder inside <b>Google Drive</b> (install "Google Drive for desktop", then pick e.g. <i>G:\\My Drive\\Essence Backups</i>), so every backup is also copied to the cloud.</p>
  <div class="list"><div class="li"><span>Folder</span><b>${AB.handle?esc(AB.handle.name):"Not set"}</b></div><div class="li"><span>Status</span><b style="color:${ok?"var(--ok)":"var(--warn)"}">${ok?"On":AB.handle?"Paused, needs permission":"Off"}</b></div><div class="li"><span>Last backup</span><b>${abAgo()}</b></div></div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ${AB.handle?"":"g"}" data-a="abpick">${AB.handle?"Change folder":"Choose backup folder"}</button>${AB.handle&&!ok?`<button class="btn g" data-a="aballow">Allow access</button>`:""}${ok?`<button class="btn i" data-a="abnow">Back up now</button>`:""}</div>`}</div>`}
 Object.assign(A,{abpick:()=>abPick(),aballow:()=>abAllow(),abnow:async()=>{if(await abRun("manual"))toast("Backup saved to "+AB.handle.name);render(true)}});
