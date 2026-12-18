@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.12.1">
+<meta name="app-version" content="2.12.2">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -657,7 +657,7 @@ async function nextNo(kind,date){
 function invoiceHTML(i){
  const s=ST();const title=i.type==="quote"?"QUOTATION":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL OF SUPPLY");
  const inter=i.inter;const due=invDue(i);
- return `<div class="paper"><div class="ph"><div><h3>${esc(s.name)}</h3><div>${esc(s.address).replace(/\n/g,"<br>")}</div><div>${s.phone?"Ph: "+esc(s.phone):""} ${s.email?" · "+esc(s.email):""}</div>${s.gstin?`<div><b>GSTIN:</b> ${esc(s.gstin)} · State: ${esc(stateName(s.state))} (${esc(s.state)})</div>`:""}${s.fssai?`<div><b>FSSAI Lic. No:</b> ${esc(s.fssai)}</div>`:""}</div>
+ return `<div class="paper"><div class="ph"><div><h3>${esc(s.name)}</h3>${s.tagline?`<div style="font-weight:600;color:#444;margin:2px 0 4px">${esc(s.tagline).replace(/\n/g,"<br>")}</div>`:""}<div>${esc(s.address).replace(/\n/g,"<br>")}</div><div>${s.phone?"Ph: "+esc(s.phone):""} ${s.email?" · "+esc(s.email):""}</div>${s.gstin?`<div><b>GSTIN:</b> ${esc(s.gstin)} · State: ${esc(stateName(s.state))} (${esc(s.state)})</div>`:""}${s.fssai?`<div><b>FSSAI Lic. No:</b> ${esc(s.fssai)}</div>`:""}</div>
  <div style="text-align:right"><b style="font-size:15px;color:#b8205a">${title}</b><div>No: <b>${esc(i.no)}</b></div><div>Date: ${fd(i.date)}</div>${i.ref?`<div>Ref: ${esc(i.ref)}</div>`:""}${i.status==="cancelled"?`<div style="color:#bb1f2a;font-weight:700">CANCELLED</div>`:""}</div></div>
  <div style="margin-bottom:10px"><div style="color:#666">Bill to</div><b>${esc(i.party.name)}</b>${i.party.address?"<br>"+esc(i.party.address):""}${i.party.phone?"<br>Ph: "+esc(i.party.phone):""}${i.party.gstin?"<br>GSTIN: "+esc(i.party.gstin):""}${i.party.state?"<br>Place of supply: "+esc(stateName(i.party.state))+" ("+esc(i.party.state)+")":""}</div>
  <div class="scroll"><table><thead><tr><th>#</th><th>Item</th><th>HSN</th><th>Batch / Exp</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Disc</th><th class="r">Taxable</th><th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>
@@ -697,7 +697,7 @@ async function pdfInvoice(i){
  doc.setFillColor(184,32,90);doc.rect(0,0,W,6,"F");
  doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(43,21,52);doc.text(s.name||"",40,40);
  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(40);
- let y=54;for(const ln of [s.address,(s.phone?"Ph: "+s.phone:"")+(s.email?"  "+s.email:""),s.gstin?"GSTIN: "+s.gstin+"   State: "+stateName(s.state)+" ("+s.state+")":"",s.fssai?"FSSAI Lic. No: "+s.fssai:""].join("\n").split("\n").filter(Boolean)){doc.text(ln,40,y);y+=12}
+ let y=54;if(s.tagline){doc.setFont("helvetica","bold");for(const t of String(s.tagline).split("\n")){const L=doc.splitTextToSize(t,W*0.58);doc.text(L,40,y);y+=11*L.length}doc.setFont("helvetica","normal");y+=2}for(const ln of [s.address,(s.phone?"Ph: "+s.phone:"")+(s.email?"  "+s.email:""),s.gstin?"GSTIN: "+s.gstin+"   State: "+stateName(s.state)+" ("+s.state+")":"",s.fssai?"FSSAI Lic. No: "+s.fssai:""].join("\n").split("\n").filter(Boolean)){doc.text(ln,40,y);y+=12}
  doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(184,32,90);doc.text(title,W-40,40,{align:"right"});
  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(40);doc.text("No: "+i.no,W-40,54,{align:"right"});doc.text("Date: "+fd(i.date),W-40,66,{align:"right"});if(i.ref)doc.text("Ref: "+i.ref,W-40,78,{align:"right"});
  if(i.status==="cancelled"){doc.setTextColor(187,31,42);doc.text("CANCELLED",W-40,90,{align:"right"});doc.setTextColor(40)}
@@ -722,7 +722,7 @@ async function pdfInvoice(i){
 function thermalHTML(i){
  const s=ST();const L=(a,b)=>`<div style="display:flex;justify-content:space-between"><span>${a}</span><span>${b}</span></div>`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(i.no)}</title><style>@page{size:80mm auto;margin:3mm}body{font:12px/1.35 monospace;width:72mm;margin:0 auto;color:#000}h1{font-size:15px;text-align:center;margin:0}.c{text-align:center}hr{border:0;border-top:1px dashed #000;margin:5px 0}table{width:100%;border-collapse:collapse;font-size:11px}td{vertical-align:top}.r{text-align:right}</style></head><body onload="window.print()">
- <h1>${esc(s.name)}</h1><div class="c">${esc(s.address).replace(/\n/g,"<br>")}${s.phone?"<br>Ph: "+esc(s.phone):""}${s.gstin?"<br>GSTIN: "+esc(s.gstin):""}${s.fssai?"<br>FSSAI: "+esc(s.fssai):""}</div><hr>
+ <h1>${esc(s.name)}</h1>${s.tagline?`<div class="c" style="font-size:11px">${esc(s.tagline).replace(/\n/g,"<br>")}</div>`:""}<div class="c">${esc(s.address).replace(/\n/g,"<br>")}${s.phone?"<br>Ph: "+esc(s.phone):""}${s.gstin?"<br>GSTIN: "+esc(s.gstin):""}${s.fssai?"<br>FSSAI: "+esc(s.fssai):""}</div><hr>
  <div class="c"><b>${i.type==="quote"?"QUOTATION":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL")}</b></div>${L("No: "+esc(i.no),fd(i.date))}${L("To: "+esc(i.party.name),"")}${i.party.gstin?L("GSTIN: "+esc(i.party.gstin),""):""}<hr>
  <table>${(i.items||[]).map(it=>`<tr><td colspan="3">${esc(it.name)} ${esc(it.size||"")}${it.batch?" [B:"+esc(it.batch)+"]":""}</td></tr><tr><td>${qf(it.qty)} x ${fmt(it.rate)}${num(it.disc)?" -"+num(it.disc)+"%":""}</td><td>${num(it.gst)}%</td><td class="r">${fmt(it.amt)}</td></tr>`).join("")}</table><hr>
  ${L("Taxable",fmt(i.taxable))}${i.inter?L("IGST",fmt(i.igst)):L("CGST",fmt(i.cgst))+L("SGST",fmt(i.sgst))}${num(i.roundOff)?L("Round off",fmt(i.roundOff)):""}<hr>
@@ -1085,7 +1085,7 @@ function vSetup(){
  const F=(k,l,t,ph)=>`<label class="f">${l}<input data-s="${k}" ${t?`type="${t}"`:""} value="${esc(s[k])}" ${ph?`placeholder="${esc(ph)}"`:""}></label>`;
  return `<div class="top"><h1>Business setup</h1><div class="acts"><button class="btn p" data-a="saveset">Save setup</button></div></div>
  <div class="grid">
- <div class="card"><h2>Business details (printed on bills)</h2><div class="form">${F("name","Business name")}${F("gstin","GSTIN","","leave blank if not registered")}${F("fssai","Food licence (FSSAI) no.","","14-digit FSSAI number")}
+ <div class="card"><h2>Business details (printed on bills)</h2><div class="form">${F("name","Business name")}${F("gstin","GSTIN","","leave blank if not registered")}<label class="f w">Line below company name on bills (what you deal in)<textarea data-s="tagline" rows="2" placeholder="e.g. Dealer in Aerated Water Requisites &amp; General Merchants">${esc(s.tagline||"")}</textarea></label>${F("fssai","Food licence (FSSAI) no.","","14-digit FSSAI number")}
  <label class="f">State<select data-s="state"><option value="">— choose —</option>${STATES.map(x=>`<option value="${x[0]}" ${s.state===x[0]?"selected":""}>${x[0]} · ${esc(x[1])}</option>`).join("")}</select></label>
  ${F("phone","Phone")}${F("email","Email")}<label class="f w">Address<textarea data-s="address">${esc(s.address)}</textarea></label><label class="f w">Bank details (printed on bills)<textarea data-s="bank" rows="3" placeholder="Bank name, A/c no, IFSC, branch">${esc(s.bank)}</textarea></label>${F("upi","UPI ID","","yourname@bank")}</div></div>
  <div class="card"><h2>Billing</h2><div class="form">${F("prefix","Bill number prefix","","INV")}${F("expiryDays","Warn about expiry (days before)","number")}
@@ -1650,7 +1650,7 @@ Object.assign(A,{
 
 /* ================= Multi-company: one login, separate books per company ================= */
 const TXC=["invoices","purchases","adjustments","payments","expenses","entries","ledgers","gstfilings"];
-const COKEYS=["name","short","gstin","state","address","phone","email","fssai","prefix","bank","upi","terms","footer","scheme","openCash","openBank","openCapital","termDays","warnDays"];
+const COKEYS=["tagline","name","short","gstin","state","address","phone","email","fssai","prefix","bank","upi","terms","footer","scheme","openCash","openBank","openCapital","termDays","warnDays"];
 const coOf=x=>(x&&x.coId)||"main";
 function cos(){const c=S.set.companies;return Array.isArray(c)&&c.length?c:[{id:"main",name:S.set.name||"My business"}]}
 const multi=()=>cos().length>1;
@@ -1658,7 +1658,7 @@ const coById=id=>cos().find(c=>c.id===id);
 const coName=id=>{const c=coById(id);return c?c.name:"—"};
 const coShort=id=>{const c=coById(id);return c?(c.short||c.name.split(/\s+/).map(w=>w[0]).join("").slice(0,4).toUpperCase()):"?"};
 const curCo=()=>S.coCtx||(S.co&&S.co!=="all"?S.co:cos()[0].id);
-const IDKEYS=["name","short","gstin","state","address","phone","email","fssai","prefix","bank","upi"];
+const IDKEYS=["tagline","name","short","gstin","state","address","phone","email","fssai","prefix","bank","upi"];
 function coFields(id){if(!id)return{};const c=coById(id);if(!c||!Array.isArray(S.set.companies))return{};const o={};for(const k of COKEYS){if(IDKEYS.includes(k))o[k]=c[k]??"";else if(c[k]!==undefined&&c[k]!=="")o[k]=c[k]}if(!o.prefix)delete o.prefix;return o}
 function coFilter(c){const raw=S.raw[c]||[];if(!TXC.includes(c))return raw;if(!S.co||S.co==="all")return multi()&&(c==="invoices"||c==="purchases")?raw.filter(x=>!x.transfer):raw;return raw.filter(x=>coOf(x)===S.co)}
 function refilter(){for(const c of TXC)S.d[c]=coFilter(c)}
@@ -1700,7 +1700,7 @@ function coFormRender(){
  const L=S._coEdit;const f=(k,c,l,t)=>`<label class="f">${l}<input data-ce="${k}" data-ci="${esc(c.id)}" value="${esc(c[k]??"")}" ${t||""}></label>`;
  modal("Companies",`<p class="small muted" style="margin-top:0">One login, separate books. Each company has its own GSTIN, bill numbers, stock, accounts and GST returns. The first one is the primary company.</p>
  ${L.map((c,n)=>`<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>${n===0?"Primary company":"Company "+(n+1)}</b>${n>0?`<button class="btn s" data-a="coprim" data-v="${n}">Make primary</button>`:""}</div><div class="form">
- ${f("name",c,"Company name")}${f("short",c,"Short name (on bill chips)",'maxlength="6" placeholder="e.g. PS"')}${f("gstin",c,"GSTIN",'style="text-transform:uppercase"')}
+ ${f("name",c,"Company name")}<label class="f w">Line below company name on bills<textarea data-ce="tagline" data-ci="${esc(c.id)}" rows="2" placeholder="e.g. Dealer in Aerated Water Requisites &amp; General Merchants">${esc(c.tagline||"")}</textarea></label>${f("short",c,"Short name (on bill chips)",'maxlength="6" placeholder="e.g. PS"')}${f("gstin",c,"GSTIN",'style="text-transform:uppercase"')}
  <label class="f">State<select data-ce="state" data-ci="${esc(c.id)}"><option value="">—</option>${STATES.map(s=>`<option value="${s[0]}" ${c.state===s[0]?"selected":""}>${s[1]}</option>`).join("")}</select></label>
  ${f("fssai",c,"Food licence (FSSAI) no.")}${f("prefix",c,"Bill number prefix",'placeholder="e.g. PS"')}${f("phone",c,"Phone")}${f("email",c,"Email")}<label class="f w">Bank details (printed on bills)<textarea data-ce="bank" data-ci="${esc(c.id)}" rows="3" placeholder="Bank name, A/c no, IFSC, branch">${esc(c.bank||"")}</textarea></label>${f("upi",c,"UPI ID")}
  <label class="f w">Address<textarea data-ce="address" data-ci="${esc(c.id)}">${esc(c.address||"")}</textarea></label></div></div>`).join("")}
@@ -1846,7 +1846,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.12.1";
+const APP_VERSION="2.12.2";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
