@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.10.1">
+<meta name="app-version" content="2.11.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +212,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.10</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.11</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -696,7 +696,7 @@ async function pdfInvoice(i){
  doc.setFillColor(184,32,90);doc.rect(0,0,W,6,"F");
  doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(43,21,52);doc.text(s.name||"",40,40);
  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(40);
- let y=54;for(const ln of [s.address,(s.phone?"Ph: "+s.phone:"")+(s.email?"  "+s.email:""),s.gstin?"GSTIN: "+s.gstin+"   State: "+stateName(s.state)+" ("+s.state+")":""].join("\n").split("\n").filter(Boolean)){doc.text(ln,40,y);y+=12}
+ let y=54;for(const ln of [s.address,(s.phone?"Ph: "+s.phone:"")+(s.email?"  "+s.email:""),s.gstin?"GSTIN: "+s.gstin+"   State: "+stateName(s.state)+" ("+s.state+")":"",s.fssai?"FSSAI Lic. No: "+s.fssai:""].join("\n").split("\n").filter(Boolean)){doc.text(ln,40,y);y+=12}
  doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(184,32,90);doc.text(title,W-40,40,{align:"right"});
  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(40);doc.text("No: "+i.no,W-40,54,{align:"right"});doc.text("Date: "+fd(i.date),W-40,66,{align:"right"});if(i.ref)doc.text("Ref: "+i.ref,W-40,78,{align:"right"});
  if(i.status==="cancelled"){doc.setTextColor(187,31,42);doc.text("CANCELLED",W-40,90,{align:"right"});doc.setTextColor(40)}
@@ -721,7 +721,7 @@ async function pdfInvoice(i){
 function thermalHTML(i){
  const s=ST();const L=(a,b)=>`<div style="display:flex;justify-content:space-between"><span>${a}</span><span>${b}</span></div>`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(i.no)}</title><style>@page{size:80mm auto;margin:3mm}body{font:12px/1.35 monospace;width:72mm;margin:0 auto;color:#000}h1{font-size:15px;text-align:center;margin:0}.c{text-align:center}hr{border:0;border-top:1px dashed #000;margin:5px 0}table{width:100%;border-collapse:collapse;font-size:11px}td{vertical-align:top}.r{text-align:right}</style></head><body onload="window.print()">
- <h1>${esc(s.name)}</h1><div class="c">${esc(s.address).replace(/\n/g,"<br>")}${s.phone?"<br>Ph: "+esc(s.phone):""}${s.gstin?"<br>GSTIN: "+esc(s.gstin):""}</div><hr>
+ <h1>${esc(s.name)}</h1><div class="c">${esc(s.address).replace(/\n/g,"<br>")}${s.phone?"<br>Ph: "+esc(s.phone):""}${s.gstin?"<br>GSTIN: "+esc(s.gstin):""}${s.fssai?"<br>FSSAI: "+esc(s.fssai):""}</div><hr>
  <div class="c"><b>${i.type==="quote"?"QUOTATION":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL")}</b></div>${L("No: "+esc(i.no),fd(i.date))}${L("To: "+esc(i.party.name),"")}${i.party.gstin?L("GSTIN: "+esc(i.party.gstin),""):""}<hr>
  <table>${(i.items||[]).map(it=>`<tr><td colspan="3">${esc(it.name)} ${esc(it.size||"")}${it.batch?" [B:"+esc(it.batch)+"]":""}</td></tr><tr><td>${qf(it.qty)} x ${fmt(it.rate)}${num(it.disc)?" -"+num(it.disc)+"%":""}</td><td>${num(it.gst)}%</td><td class="r">${fmt(it.amt)}</td></tr>`).join("")}</table><hr>
  ${L("Taxable",fmt(i.taxable))}${i.inter?L("IGST",fmt(i.igst)):L("CGST",fmt(i.cgst))+L("SGST",fmt(i.sgst))}${num(i.roundOff)?L("Round off",fmt(i.roundOff)):""}<hr>
@@ -1084,7 +1084,7 @@ function vSetup(){
  const F=(k,l,t,ph)=>`<label class="f">${l}<input data-s="${k}" ${t?`type="${t}"`:""} value="${esc(s[k])}" ${ph?`placeholder="${esc(ph)}"`:""}></label>`;
  return `<div class="top"><h1>Business setup</h1><div class="acts"><button class="btn p" data-a="saveset">Save setup</button></div></div>
  <div class="grid">
- <div class="card"><h2>Business details (printed on bills)</h2><div class="form">${F("name","Business name")}${F("gstin","GSTIN","","leave blank if not registered")}
+ <div class="card"><h2>Business details (printed on bills)</h2><div class="form">${F("name","Business name")}${F("gstin","GSTIN","","leave blank if not registered")}${F("fssai","Food licence (FSSAI) no.","","14-digit FSSAI number")}
  <label class="f">State<select data-s="state"><option value="">— choose —</option>${STATES.map(x=>`<option value="${x[0]}" ${s.state===x[0]?"selected":""}>${x[0]} · ${esc(x[1])}</option>`).join("")}</select></label>
  ${F("phone","Phone")}${F("email","Email")}<label class="f w">Address<textarea data-s="address">${esc(s.address)}</textarea></label><label class="f w">Bank details (printed on bills)<textarea data-s="bank" rows="3" placeholder="Bank name, A/c no, IFSC, branch">${esc(s.bank)}</textarea></label>${F("upi","UPI ID","","yourname@bank")}</div></div>
  <div class="card"><h2>Billing</h2><div class="form">${F("prefix","Bill number prefix","","INV")}${F("expiryDays","Warn about expiry (days before)","number")}
@@ -1844,7 +1844,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.10.1";
+const APP_VERSION="2.11.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2143,6 +2143,71 @@ Object.assign(A,{abpick:()=>abPick(),aballow:()=>abAllow(),abnow:async()=>{if(aw
 {const _vs4=vSetup;vSetup=()=>{const h=_vs4();const i=h.indexOf('<div class="card" style="margin-top:14px"><h2>App lock');return i<0?h+abCard():h.slice(0,i)+abCard()+h.slice(i)}}
 {const _wn2=renderNav;renderNav=function(){_wn2();if(S.offline&&S.status==="ok"){const w=$("#who");if(w){const o=w.querySelector("#abbadge");if(o)o.remove();w.insertAdjacentHTML("afterbegin",`<div id="abbadge">${abBadge()}</div>`)}}}}
 setTimeout(abInit,1200);
+
+
+/* ---- v2.11: back up straight to Google Drive (no Google Drive desktop needed) ---- */
+const GDKEY="essence_gdrive";const GD={tok:"",exp:0,last:0,pending:false,busy:false,tried:0,err:""};
+const gdCfg=()=>{try{return JSON.parse(localStorage.getItem(GDKEY)||"{}")||{}}catch(e){return{}}};
+const gdSave=c=>{try{localStorage.setItem(GDKEY,JSON.stringify(c))}catch(e){}};
+{const c=gdCfg();GD.last=num(c.last);GD.pending=!!c.pending}
+const gdOn=()=>{const c=gdCfg();return HOSTED&&S.offline&&!!(c.clientId&&c.folderId)};
+const gdTokOk=()=>GD.tok&&Date.now()<GD.exp-60e3;
+function gdToken(prompt){return new Promise(async(res,rej)=>{const c=gdCfg();if(!c.clientId)return rej(new Error("No Client ID"));
+ try{await loadLib("https://accounts.google.com/gsi/client")}catch(e){return rej(new Error("Couldn't reach Google. Check internet."))}
+ try{const tc=google.accounts.oauth2.initTokenClient({client_id:c.clientId,scope:"https://www.googleapis.com/auth/drive.file",hint:c.email||undefined,
+  callback:r=>{if(r&&r.access_token){GD.tok=r.access_token;GD.exp=Date.now()+num(r.expires_in||3600)*1000;res(r.access_token)}else rej(new Error((r&&r.error)||"Google sign-in failed"))},
+  error_callback:e=>rej(new Error((e&&e.type)==="popup_closed"?"Google window was closed":(e&&(e.message||e.type))||"Google sign-in failed"))});
+  tc.requestAccessToken({prompt:prompt??""})}catch(e){rej(e)}})}
+async function gapi(method,url,body,headers){const r=await fetch(url,{method,headers:{Authorization:"Bearer "+GD.tok,...(headers||{})},body});if(r.status===401){GD.tok="";throw new Error("auth")}if(!r.ok)throw new Error("Drive error "+r.status);return r.status===204?{}:r.json()}
+async function gdEnsureFolder(){const c=gdCfg();
+ if(c.folderId){try{const f=await gapi("GET",`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(c.folderId)}?fields=id,name,trashed`);if(!f.trashed)return c.folderId}catch(e){if(e.message==="auth")throw e}}
+ const f=await gapi("POST","https://www.googleapis.com/drive/v3/files?fields=id,name",JSON.stringify({name:c.folderName||"Essence Billing Backups",mimeType:"application/vnd.google-apps.folder"}),{"Content-Type":"application/json"});
+ gdSave({...gdCfg(),folderId:f.id,folderName:f.name});return f.id}
+async function gdUpload(why){
+ const fid=await gdEnsureFolder();const ts=new Date();const name=`essence-backup-${dstr(ts)}_${pad(ts.getHours(),2)}${pad(ts.getMinutes(),2)}.json`;
+ const data=JSON.parse(window._localDump());Object.assign(data,{_app:"essence-billing",_version:APP_VERSION,_at:ts.toISOString(),_reason:why||"auto"});
+ const bd="essence"+Math.random().toString(36).slice(2);const body=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,parents:[fid],mimeType:"application/json"})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(data)}\r\n--${bd}--`;
+ await gapi("POST","https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",body,{"Content-Type":"multipart/related; boundary="+bd});
+ /* keep the newest 60 backups in the folder */
+ try{const L=await gapi("GET",`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${fid}' in parents and trashed=false`)}&orderBy=createdTime desc&pageSize=200&fields=files(id,name)`);for(const f of (L.files||[]).slice(60))await gapi("DELETE",`https://www.googleapis.com/drive/v3/files/${f.id}`)}catch(e){}
+ GD.last=Date.now();GD.pending=false;GD.err="";gdSave({...gdCfg(),last:GD.last,pending:false});
+}
+async function gdBackup(why,interactive){
+ if(!gdOn()||GD.busy)return false;GD.busy=true;
+ try{if(!gdTokOk()){if(!interactive){GD.pending=true;gdSave({...gdCfg(),pending:true});return false}await gdToken("")}
+  try{await gdUpload(why)}catch(e){if(e.message!=="auth")throw e;if(!interactive){GD.pending=true;gdSave({...gdCfg(),pending:true});return false}await gdToken("");await gdUpload(why)}
+  return true}
+ catch(e){GD.err=e.message||"failed";GD.pending=true;gdSave({...gdCfg(),pending:true});if(interactive)toast("Drive backup failed: "+GD.err,"bad");return false}
+ finally{GD.busy=false;renderNav()}}
+function gdMaybe(){if(gdOn()&&Date.now()-GD.last>3*3600e3)gdBackup("auto",false)}
+setInterval(gdMaybe,10*60e3);setTimeout(gdMaybe,3000);
+window.addEventListener("online",()=>{if(GD.pending&&gdTokOk())gdBackup("reconnected",false)});
+/* a pending backup is sent on the next click (Google needs a click to renew the 1-hour sign-in) */
+document.addEventListener("click",e=>{if(!gdOn()||!GD.pending||GD.busy||!navigator.onLine)return;if(e.target.closest("#lockscr,[data-a=gdup]"))return;if(Date.now()-GD.tried<10*60e3)return;GD.tried=Date.now();gdBackup("auto",true)},true);
+function gdAgo(){if(!GD.last)return"never";const m=Math.round((Date.now()-GD.last)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";const d=new Date(GD.last);return (dstr(d)===today()?"today ":fd(dstr(d))+" ")+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
+function gdBadge(){if(!gdOn())return"";const old=!GD.last||Date.now()-GD.last>2*864e5;
+ if(GD.pending)return `<button class="btn s o" data-a="gdup" style="width:100%;margin-bottom:8px">☁ Upload backup to Drive</button>`;
+ return `<div class="small" style="margin-bottom:8px;font-weight:600;color:${old?"var(--bad)":"var(--ok)"}">${old?"⚠":"☁"} Drive backup: ${gdAgo()}</div>`}
+function gdCard(){if(!S.offline||!HOSTED)return"";const c=gdCfg();const on=gdOn();
+ return `<div class="card" style="margin-top:14px"><h2>Google Drive backup</h2>
+ <p class="small muted" style="margin-top:0">Sends a backup straight to your Google Drive: when the app opens, every 3 hours, and before a restore. Keeps the newest 60 files. No Google Drive app needed on this computer.</p>
+ ${on?`<div class="list"><div class="li"><span>Drive folder</span><a href="https://drive.google.com/drive/folders/${encodeURIComponent(c.folderId)}" target="_blank" rel="noopener"><b>${esc(c.folderName||"Essence Billing Backups")} ↗</b></a></div><div class="li"><span>Last upload</span><b>${gdAgo()}</b></div>${GD.err?`<div class="li"><span>Last problem</span><b style="color:var(--bad)">${esc(GD.err)}</b></div>`:""}</div>
+  <p class="small muted">You can move this folder anywhere in your Drive (e.g. into "Business"). Backups keep going into it.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g" data-a="gdup">☁ Back up to Drive now</button><button class="btn d" data-a="gdoff">Disconnect</button></div>`
+ :`<div class="form"><label class="f w">Google Client ID (one-time, from Google Cloud: see setup steps)<input id="gd_cid" value="${esc(c.clientId||"")}" placeholder="1234567890-xxxx.apps.googleusercontent.com"></label>
+  <label class="f">Folder name in Drive<input id="gd_fn" value="${esc(c.folderName||"Essence Billing Backups")}"></label></div>
+  <div style="margin-top:12px"><button class="btn g" data-a="gdconnect">Connect Google Drive</button></div>`}</div>`}
+Object.assign(A,{
+ gdconnect:async()=>{const cid=($("#gd_cid").value||"").trim();if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(cid)){toast("That doesn't look like a Google Client ID (it ends with .apps.googleusercontent.com).","bad");return}
+  gdSave({...gdCfg(),clientId:cid,folderName:($("#gd_fn").value||"").trim()||"Essence Billing Backups",folderId:""});
+  try{await gdToken("consent");await gdEnsureFolder();await gdUpload("first");toast("Connected. First backup is in Google Drive.");render(true)}
+  catch(e){gdSave({...gdCfg(),folderId:""});toast("Couldn't connect: "+(e.message||e),"bad")}},
+ gdup:async()=>{GD.tried=Date.now();if(await gdBackup("manual",true))toast("Backup uploaded to Google Drive");render(true)},
+ gdoff:async()=>{if(!(await ask("Stop backing up to Google Drive? Files already in Drive stay there.","Disconnect")))return;try{if(GD.tok&&window.google)google.accounts.oauth2.revoke(GD.tok,()=>{})}catch(e){}GD.tok="";gdSave({clientId:gdCfg().clientId});GD.pending=false;render(true)}
+});
+{const f=A.dorestore;A.dorestore=async(...a)=>{if(gdOn())await gdBackup("before-restore",true);return f(...a)}}
+{const _vs5=vSetup;vSetup=()=>{const h=_vs5();const i=h.indexOf('<div class="card" style="margin-top:14px"><h2>Automatic backup');return i<0?h+gdCard():h.slice(0,i)+gdCard()+h.slice(i)}}
+{const _wn3=renderNav;renderNav=function(){_wn3();if(gdOn()&&S.status==="ok"){const w=$("#who");if(w){const o=w.querySelector("#gdbadge");if(o)o.remove();w.insertAdjacentHTML("afterbegin",`<div id="gdbadge">${gdBadge()}</div>`)}}}}
 
 if(!S.pur)newPur();
 init();
