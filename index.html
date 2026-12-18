@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.11.0">
+<meta name="app-version" content="2.12.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +212,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.11</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.12</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -227,7 +227,7 @@ table{font-size:13px}
 {
 /* ---------- constants ---------- */
 const STATES=[["01","Jammu & Kashmir"],["02","Himachal Pradesh"],["03","Punjab"],["04","Chandigarh"],["05","Uttarakhand"],["06","Haryana"],["07","Delhi"],["08","Rajasthan"],["09","Uttar Pradesh"],["10","Bihar"],["11","Sikkim"],["12","Arunachal Pradesh"],["13","Nagaland"],["14","Manipur"],["15","Mizoram"],["16","Tripura"],["17","Meghalaya"],["18","Assam"],["19","West Bengal"],["20","Jharkhand"],["21","Odisha"],["22","Chhattisgarh"],["23","Madhya Pradesh"],["24","Gujarat"],["26","Dadra & Nagar Haveli and Daman & Diu"],["27","Maharashtra"],["29","Karnataka"],["30","Goa"],["31","Lakshadweep"],["32","Kerala"],["33","Tamil Nadu"],["34","Puducherry"],["35","Andaman & Nicobar"],["36","Telangana"],["37","Andhra Pradesh"],["38","Ladakh"],["97","Other Territory"]];
-const PERMS=[["discount","Give discounts / change rates"],["quote","Make quotations & sales returns"],["cancel","Cancel bills"],["products","Add & edit products"],["stockAdj","Adjust stock (damage, opening…)"],["purchase","Enter purchases"],["parties","Add & edit customers / suppliers"],["payments","Record payments & expenses"],["reports","See reports & business totals"],["cost","See purchase cost & profit"]];
+const PERMS=[["discount","Give discounts / change rates"],["quote","Make quotations & sales returns"],["cancel","Cancel bills"],["products","Add & edit products"],["stockAdj","Adjust stock (damage, opening…)"],["purchase","Enter purchases"],["parties","Add & edit customers / suppliers"],["payments","Record payments & expenses"],["reports","See reports & business totals"],["cost","See purchase cost & profit"],["editbill","Delete bills"]];
 const DEF_PERMS={parties:true,quote:true};
 const UNITS=["Bottle","Pcs","Pack","Jar","Box","Kg","g","L","ml"];
 const MODES=["Cash","UPI","Card","Bank","Cheque","Credit"];
@@ -336,7 +336,7 @@ function compute(){
  for(const a of S.d.adjustments)add(a.pid,a.batch,a.exp,num(a.qty),num(a.cost));
  for(const i of S.d.invoices){if(i.status==="cancelled"||i.type==="quote")continue;const sg=i.type==="return"?1:-1;for(const it of i.items||[])add(it.pid,it.batch,it.exp,sg*num(it.qty),0)}
  S.bm=bm;S.stock={};for(const o of Object.values(bm))S.stock[o.pid]=r3((S.stock[o.pid]||0)+o.qty);
- const alloc={};for(const y of S.d.payments){if(y.invoiceId&&y.status!=="cancelled")alloc[y.invoiceId]=(alloc[y.invoiceId]||0)+num(y.amount)}S.alloc=alloc;
+ const invIds=new Set(S.d.invoices.filter(i=>i.status!=="cancelled").map(i=>i.id));const alloc={};for(const y of S.d.payments){if(y.invoiceId&&invIds.has(y.invoiceId)&&y.status!=="cancelled")alloc[y.invoiceId]=(alloc[y.invoiceId]||0)+num(y.amount)}S.alloc=alloc;
  const bal={};for(const p of S.d.parties)bal[p.id]=opn(p);
  for(const i of S.d.invoices){if(i.status==="cancelled"||i.type==="quote"||!i.partyId)continue;const due=num(i.total)-num(i.paid);bal[i.partyId]=(bal[i.partyId]||0)+(i.type==="return"?-due:due)}
  for(const p of S.d.purchases){if(p.status==="cancelled"||!p.partyId)continue;bal[p.partyId]=(bal[p.partyId]||0)+num(p.total)-num(p.paid)}
@@ -687,6 +687,7 @@ function openInvoice(id,fallback){
   if(i.type==="sale"&&can("quote"))acts.push(`<button class="btn" data-a="mkreturn" data-id="${esc(i.id)}">Make return</button>`);
   if(can("cancel"))acts.push(`<button class="btn d" data-a="cancelinv" data-id="${esc(i.id)}">Cancel</button>`);
  }
+ if(can("editbill"))acts.push(`<button class="btn d" data-a="delinv" data-id="${esc(i.id)}">Delete</button>`);
  modal((i.type==="quote"?"Quotation ":i.type==="return"?"Credit note ":"Bill ")+i.no,invoiceHTML(i)+`<div class="small muted" style="margin-top:8px">Made by ${esc(nameOf(i.createdBy))}${i.createdAt?" at "+new Date(i.createdAt).toLocaleString("en-IN"):""}${i.status==="cancelled"&&i.cancelledBy?` · cancelled by ${esc(nameOf(i.cancelledBy))}`:""}. To print on paper, download the PDF and print it.</div>`,acts.join(""),{wide:true,nofocus:true});
 }
 async function pdfInvoice(i){
@@ -740,8 +741,8 @@ function vInvoices(){
  return `<div class="top"><h1>Bills</h1><div class="acts"><button class="btn" data-a="xlinv">Export to Excel</button><button class="btn p" data-go="bill">+ New bill</button></div></div>
  <div class="filters"><label class="f">Search<input data-ff="inv.q" value="${esc(f.q)}" placeholder="Bill no, customer, phone, item"></label>
  <label class="f">Show<select data-ff="inv.type">${[["all","All"],["sale","Sales bills"],["due","Unpaid / due"],["quote","Quotations"],["return","Returns"],["cancelled","Cancelled"]].map(o=>`<option value="${o[0]}" ${f.type===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label>${rangeCtl(f,"inv")}</div>
- <div class="card">${L.length?`<div class="muted small" style="margin-bottom:6px">${L.length} documents · net sales ${inr(tot)}</div><div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Customer</th><th class="r">Amount</th><th class="r">Paid</th><th>Mode</th><th>By</th><th>Status</th></tr></thead><tbody>
- ${L.slice(0,500).map(i=>`<tr class="click" data-a="openinv" data-id="${esc(i.id)}"><td><b>${esc(i.no)}</b></td><td>${fd(i.date)}</td><td>${esc(i.party&&i.party.name)}</td><td class="r">${inr(i.total)}</td><td class="r">${i.type==="quote"?"":inr(num(i.paid)+num(S.alloc[i.id]))}</td><td>${esc(i.mode||"")}</td><td>${esc(nameOf(i.createdBy))}</td><td>${statusTag(i)}</td></tr>`).join("")}</tbody></table></div>${L.length>500?`<div class="muted small">Showing the latest 500. Narrow the period to see more.</div>`:""}`:`<div class="empty">No bills in this period.</div>`}</div>`;
+ <div class="card">${L.length?`<div class="muted small" style="margin-bottom:6px">${L.length} documents · net sales ${inr(tot)}</div><div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Customer</th><th class="r">Amount</th><th class="r">Paid</th><th>Mode</th><th>By</th><th>Status</th>${can("editbill")?"<th></th>":""}</tr></thead><tbody>
+ ${L.slice(0,500).map(i=>`<tr class="click" data-a="openinv" data-id="${esc(i.id)}"><td><b>${esc(i.no)}</b></td><td>${fd(i.date)}</td><td>${esc(i.party&&i.party.name)}</td><td class="r">${inr(i.total)}</td><td class="r">${i.type==="quote"?"":inr(num(i.paid)+num(S.alloc[i.id]))}</td><td>${esc(i.mode||"")}</td><td>${esc(nameOf(i.createdBy))}</td><td>${statusTag(i)}</td>${can("editbill")?`<td class="r" style="white-space:nowrap"><button class="btn s d" data-a="delinv" data-id="${esc(i.id)}">Delete</button></td>`:""}</tr>`).join("")}</tbody></table></div>${L.length>500?`<div class="muted small">Showing the latest 500. Narrow the period to see more.</div>`:""}`:`<div class="empty">No bills in this period.</div>`}</div>`;
 }
 
 /* ---------- products & stock ---------- */
@@ -1092,6 +1093,7 @@ function vSetup(){
  <label class="c"><input type="checkbox" data-s="roundOff" ${s.roundOff!==false?"checked":""}> Round bill totals to the nearest rupee</label>
  <label class="c"><input type="checkbox" data-s="allowNeg" ${s.allowNeg?"checked":""}> Allow billing when stock shows zero (not recommended)</label></div>
  <p class="small muted">Bill numbers restart each financial year (April): ${esc(s.prefix||"INV")}/${fyOf(today())}/0001.</p></div>
+ ${numCard()}
  <div class="card"><h2>Tally ledger names</h2><p class="small muted">Used by "Export for Tally". These must match ledger names in your TallyPrime company exactly.</p><div class="form">${F("tSales","Sales ledger")}${F("tRet","Sales returns ledger")}${F("tCgst","CGST ledger")}${F("tSgst","SGST ledger")}${F("tIgst","IGST ledger")}${F("tRound","Round off ledger")}${F("tCash","Cash ledger (walk-in bills)")}</div></div>
  <div class="card"><h2>Sample data</h2>${sample?`<p>There are <b>${sample}</b> sample records (essence products, two customers, a supplier and opening stock). Delete them before you start real billing.</p><button class="btn d" data-a="delsample">Delete sample data</button>`:`<p class="muted" style="margin:0">No sample data left.</p>`}</div>
  </div>`;
@@ -1141,7 +1143,7 @@ const A={
  approvereq:async b=>{const q=S.d.requests.find(x=>x.id===b.dataset.id);try{await S.db.doc("staff/"+q.id).set({name:q.name,active:true,perms:{...DEF_PERMS},createdAt:Date.now(),approvedBy:S.uid||""});await S.db.doc("requests/"+q.id).delete();toast(q.name+" approved")}catch(e){toast("Couldn't approve: "+((e&&(e.code||e.message))||""),"bad")}},
  declinereq:async b=>{if(!(await ask("Decline this request?","Decline")))return;try{await S.db.doc("requests/"+b.dataset.id).delete();toast("Declined")}catch(e){toast("Couldn't decline","bad")}},
  togglestaff:async b=>{const m=S.d.staff.find(x=>x.id===b.dataset.id);try{await S.db.doc("staff/"+m.id).update({active:m.active===false})}catch(e){toast("Couldn't update","bad")}},
- saveset:()=>saveSetup(),
+ saveset:()=>saveSetup(),setnum:b=>setNum(b.dataset.v),
  delsample:async()=>{if(!(await ask("Delete all sample products, customers, suppliers, stock and any sample bills? Your own records stay.","Delete sample data")))return;
   let n=0;for(const c of ["invoices","payments","purchases","adjustments","products","parties"])for(const x of S.d[c].filter(x=>x.sample)){try{await S.db.doc(c+"/"+x.id).delete();n++}catch(e){}await sleep(60)}toast(n+" sample records deleted")}
 };
@@ -1198,7 +1200,7 @@ const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
 /* receipts "on account" and credit notes settle the oldest bills first (FIFO); extra stays as advance */
 function fifoAlloc(){
  const pool={};
- for(const y of S.d.payments){if(y.status==="cancelled"||y.invoiceId||y.dir!=="in"||!y.partyId)continue;const pt=party(y.partyId);if(pt&&pt.type==="supplier")continue;pool[y.partyId]=(pool[y.partyId]||0)+num(y.amount)}
+ for(const y of S.d.payments){if(y.status==="cancelled"||(y.invoiceId&&S.d.invoices.some(i=>i.id===y.invoiceId&&i.status!=="cancelled"))||y.dir!=="in"||!y.partyId)continue;const pt=party(y.partyId);if(pt&&pt.type==="supplier")continue;pool[y.partyId]=(pool[y.partyId]||0)+num(y.amount)}
  for(const i of S.d.invoices)if(i.type==="return"&&i.status!=="cancelled"&&i.partyId)pool[i.partyId]=(pool[i.partyId]||0)+num(i.total)-num(i.paid);
  for(const p of S.d.parties)if(pool[p.id]&&opn(p)>0)pool[p.id]=Math.max(0,pool[p.id]-opn(p));
  const inv=S.d.invoices.filter(i=>i.type==="sale"&&i.status!=="cancelled"&&i.partyId).sort((a,b)=>a.date.localeCompare(b.date)||num(a.seq)-num(b.seq));
@@ -1844,7 +1846,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.11.0";
+const APP_VERSION="2.12.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2208,6 +2210,32 @@ Object.assign(A,{
 {const f=A.dorestore;A.dorestore=async(...a)=>{if(gdOn())await gdBackup("before-restore",true);return f(...a)}}
 {const _vs5=vSetup;vSetup=()=>{const h=_vs5();const i=h.indexOf('<div class="card" style="margin-top:14px"><h2>Automatic backup');return i<0?h+gdCard():h.slice(0,i)+gdCard()+h.slice(i)}}
 {const _wn3=renderNav;renderNav=function(){_wn3();if(gdOn()&&S.status==="ok"){const w=$("#who");if(w){const o=w.querySelector("#gdbadge");if(o)o.remove();w.insertAdjacentHTML("afterbegin",`<div id="gdbadge">${gdBadge()}</div>`)}}}}
+
+
+/* ---- v2.12: bill delete + bill number reset (from Essence Billing V2), adapted for separate companies ---- */
+const ckey=(k,fy)=>k+"_"+(curCo()==="main"?"":curCo()+"_")+fy.replace("-","_");
+function gstFiledFor(ds){if(!ds)return"";const d=new Date(ds+"T00:00:00");const fs=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;const P=periodsOfFY(fs).find(p=>inR(ds,p.r));if(!P)return"";const f=qrmp()?"GSTR-1 (quarterly)":"GSTR-1";return fileDoc(P.k,f).status==="Filed"?P.l:""}
+function gstFiledThisFY(){const f=qrmp()?"GSTR-1 (quarterly)":"GSTR-1";return periodsOfFY(curFYStart()).some(P=>fileDoc(P.k,f).status==="Filed")}
+const NUMK=[["sale","Sales bills"],["quote","Quotations"],["return","Credit notes"],["purchase","Purchases"]];
+const numPre=k=>k==="quote"?"QT":k==="return"?"CN":k==="purchase"?"PUR":(ST().prefix||"INV");
+function numInfo(k,fy){const arr=k==="purchase"?S.d.purchases:S.d.invoices.filter(i=>i.type===k);const L=arr.filter(i=>i.fy===fy);const hi=L.reduce((m,i)=>Math.max(m,num(i.seq)),0);const c=num((S.ctr||{})[ckey(k,fy)]);return{hi,c,next:Math.max(hi,c)+1,count:L.length}}
+function numCard(){const fy=fyOf(today());return `<div class="card"><h2>Reset bill numbers — FY ${fy}${multi()?" · "+esc(coName(curCo())):""}</h2><p class="small muted" style="margin-top:0">Choose the number the next document will get. It can't be lower than a number already used by a saved bill, so duplicates can't happen. Numbers restart at 0001 every 1 April on their own.</p>
+ <div class="scroll"><table><thead><tr><th>Series</th><th>Last saved</th><th>Next number now</th><th>Set next number to</th><th></th></tr></thead><tbody>${NUMK.map(([k,l])=>{const x=numInfo(k,fy);const pre=numPre(k)+"/"+fy+"/";return `<tr><td><b>${l}</b><br><small class="muted">${x.count} this year</small></td><td>${x.hi?esc(pre+pad(x.hi,4)):"—"}</td><td><b>${esc(pre+pad(x.next,4))}</b></td><td><input type="number" min="${x.hi+1}" step="1" id="nx_${k}" value="${x.hi+1}" style="max-width:120px"></td><td class="r"><button class="btn s ${x.next!==x.hi+1?"p":""}" data-a="setnum" data-v="${k}">Set</button></td></tr>`}).join("")}</tbody></table></div>
+ <p class="small muted" style="margin-bottom:0">After deleting the latest bill, press <b>Set</b> on Sales bills to continue from the last saved bill. If that bill was already given to a customer or filed in GSTR-1, keep the gap instead.</p></div>`}
+async function setNum(k){const fy=fyOf(today());const x=numInfo(k,fy);const n=Math.floor(num($("#nx_"+k).value));
+ if(n<1){toast("Enter a number.","bad");return}
+ if(n<=x.hi){toast(numPre(k)+"/"+fy+"/"+pad(x.hi,4)+" already exists. The next number must be "+(x.hi+1)+" or higher.","bad");return}
+ const fp=k==="sale"&&gstFiledThisFY();
+ if(!(await ask(`The next ${NUMK.find(z=>z[0]===k)[1].toLowerCase().replace(/s$/,"")} will be ${numPre(k)}/${fy}/${pad(n,4)}.${n>x.hi+1?" Numbers in between will be skipped.":""}${fp?" GSTR-1 is already filed for part of this year — make sure the reused number wasn't reported.":""}`,"Set number")))return;
+ const key=ckey(k,fy);const ref=S.db.doc("meta/counters");
+ try{const sn=await ref.get();const d={...(sn.exists?sn.data():{})};d[key]=n-1;await ref.set(d);S.ctr=d;toast("Next number set to "+pad(n,4));render(true)}catch(e){toast("Couldn't save: "+((e&&(e.message||e.code))||""),"bad")}}
+A.delinv=async b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id);if(!i)return;const pays=S.d.payments.filter(y=>y.invoiceId===i.id&&y.status!=="cancelled").length;const fp=gstFiledFor(i.date);
+ if(!(await ask(`Delete ${i.no} permanently? Stock and balances are recalculated.${pays?` ${pays} payment(s) recorded against it stay on the customer's account and settle their oldest bills.`:""}${fp?` GSTR-1 for ${fp} is already filed — you'll need to report this in your next return.`:""} For GST records, cancelling is usually better than deleting.`,"Delete bill")))return;
+ try{await S.db.doc("invoices/"+i.id).delete();closeModal();toast(i.no+" deleted")}catch(e){toast("Couldn't delete: "+((e&&(e.message||e.code))||""),"bad")}};
+/* keep the counters live so the Reset card shows current numbers */
+{const _st=start;start=function(...a){if(!unsubs.ctr&&S.db)unsubs.ctr=S.db.doc("meta/counters").onSnapshot(x=>{S.ctr=x.exists?x.data():{};if(S.view==="setup"&&!$("#modal").classList.contains("on"))render(true)},()=>{});return _st.apply(this,a)}}
+/* the Delete button sits inside a clickable row: stop the row from opening the bill */
+document.addEventListener("click",e=>{const d=e.target.closest('[data-a="delinv"]');if(d&&d.closest("tr.click")){e.stopPropagation();e.preventDefault();A.delinv(d)}},true);
 
 if(!S.pur)newPur();
 init();
