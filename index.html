@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.9.1">
+<meta name="app-version" content="2.10.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +212,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.9</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.10</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -1842,7 +1842,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.9.1";
+const APP_VERSION="2.10.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2096,6 +2096,51 @@ Object.assign(A,{
 });
 {const _vp=vParties;vParties=()=>{const h=_vp();const t=S.f.party.tab;return h.replace('<div class="acts">',`<div class="acts"><button class="btn i" data-a="pexp" data-v="${t}">⬇ Export ${t}s</button><button class="btn i" data-a="pexp" data-v="all">⬇ Export all</button>${can("parties")?`<label class="btn i">⬆ Import<input type="file" id="pimpfile" accept=".xlsx,.xls,.csv" hidden></label><button class="btn s" data-a="ptemplate" title="Blank Excel with the right columns">Template</button>`:""}`)}}
 document.addEventListener("change",e=>{if(e.target.id!=="pimpfile")return;const f=e.target.files[0];e.target.value="";if(f)importPartiesModal(f)});
+
+
+/* ---- v2.10: automatic backup into a folder (e.g. Google Drive for desktop) ---- */
+const AB={handle:null,perm:"none",last:0,busy:false};
+const ABKEY="essence_lastbackup";try{AB.last=num(localStorage.getItem(ABKEY))}catch(e){}
+const abSupported=()=>!!window.showDirectoryPicker&&S.offline;
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("essence_fs",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){const d=await idb();return new Promise(r=>{const q=d.transaction("h").objectStore("h").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}
+async function idbSet(k,v){const d=await idb();return new Promise(r=>{const t=d.transaction("h","readwrite");t.objectStore("h").put(v,k);t.oncomplete=()=>r();t.onerror=()=>r()})}
+async function abInit(){if(!abSupported())return;try{AB.handle=await idbGet("dir");if(AB.handle)AB.perm=await AB.handle.queryPermission({mode:"readwrite"})}catch(e){}renderNav();if(AB.perm==="granted")abMaybe()}
+async function abPick(){try{const h=await window.showDirectoryPicker({id:"essence-backups",mode:"readwrite"});AB.handle=h;try{await idbSet("dir",h)}catch(e){}AB.perm="granted";toast("Auto-backup folder set: "+h.name);await abRun("first");render(true)}catch(e){if(e&&e.name!=="AbortError")toast("Couldn't use that folder: "+(e.message||e.name),"bad")}}
+async function abAllow(){if(!AB.handle)return abPick();try{AB.perm=await AB.handle.requestPermission({mode:"readwrite"});if(AB.perm==="granted"){toast("Auto-backup resumed");await abRun("resume")}}catch(e){}renderNav()}
+async function abRun(why){
+ if(!AB.handle||AB.perm!=="granted"||AB.busy||!window._localDump)return false;AB.busy=true;
+ try{const ts=new Date();const nm=`essence-backup-${dstr(ts)}_${pad(ts.getHours(),2)}${pad(ts.getMinutes(),2)}.json`;
+  const fh=await AB.handle.getFileHandle(nm,{create:true});const w=await fh.createWritable();
+  const data=JSON.parse(window._localDump());data._app="essence-billing";data._version=APP_VERSION;data._at=ts.toISOString();data._reason=why||"auto";
+  await w.write(JSON.stringify(data));await w.close();
+  AB.last=Date.now();try{localStorage.setItem(ABKEY,String(AB.last))}catch(e){}
+  /* keep the newest 30 */
+  const L=[];for await(const [n,h] of AB.handle.entries())if(h.kind==="file"&&/^essence-backup-.*\.json$/.test(n))L.push(n);
+  L.sort().reverse();for(const n of L.slice(30)){try{await AB.handle.removeEntry(n)}catch(e){}}
+  renderNav();return true}
+ catch(e){if(e&&e.name==="NotAllowedError"){AB.perm="prompt"}else toast("Auto-backup failed: "+(e.message||e.name),"bad");renderNav();return false}
+ finally{AB.busy=false}}
+function abMaybe(){if(Date.now()-AB.last>3*3600e3)abRun("auto")}
+setInterval(()=>{if(AB.perm==="granted")abMaybe()},10*60e3);
+window.addEventListener("pagehide",()=>{if(AB.perm==="granted"&&Date.now()-AB.last>30*60e3)abRun("closing")});
+function abAgo(){if(!AB.last)return"never";const m=Math.round((Date.now()-AB.last)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";const d=new Date(AB.last);return (dstr(d)===today()?"today ":fd(dstr(d))+" ")+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
+function abBadge(){if(!S.offline)return"";const old=!AB.last||Date.now()-AB.last>2*864e5;
+ if(!abSupported())return `<div class="small" style="margin-bottom:8px;color:${old?"var(--bad)":"var(--mut)"}">Last backup: ${abAgo()}${old?" ⚠":""}</div>`;
+ if(!AB.handle)return `<button class="btn s o" data-a="abpick" style="width:100%;margin-bottom:8px">⚠ Set up auto-backup</button>`;
+ if(AB.perm!=="granted")return `<button class="btn s o" data-a="aballow" style="width:100%;margin-bottom:8px">⚠ Click to resume auto-backup</button>`;
+ return `<div class="small" style="margin-bottom:8px;font-weight:600;color:${old?"var(--bad)":"var(--ok)"}">${old?"⚠":"✓"} Last backup: ${abAgo()}</div>`}
+function abCard(){if(!S.offline)return"";const ok=AB.handle&&AB.perm==="granted";
+ return `<div class="card" style="margin-top:14px"><h2>Automatic backup</h2>${!abSupported()?`<p class="small muted" style="margin-top:0">Auto-backup needs Chrome or Edge. Use "Download backup" above regularly.</p>`:`
+ <p class="small muted" style="margin-top:0">Saves a backup file into a folder automatically: when the app opens, every 3 hours, and before a restore. Keeps the newest 30 files.<br><b>Tip:</b> choose a folder inside <b>Google Drive</b> (install "Google Drive for desktop", then pick e.g. <i>G:\\My Drive\\Essence Backups</i>), so every backup is also copied to the cloud.</p>
+ <div class="list"><div class="li"><span>Folder</span><b>${AB.handle?esc(AB.handle.name):"Not set"}</b></div><div class="li"><span>Status</span><b style="color:${ok?"var(--ok)":"var(--warn)"}">${ok?"On":AB.handle?"Paused, needs permission":"Off"}</b></div><div class="li"><span>Last backup</span><b>${abAgo()}</b></div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ${AB.handle?"":"g"}" data-a="abpick">${AB.handle?"Change folder":"Choose backup folder"}</button>${AB.handle&&!ok?`<button class="btn g" data-a="aballow">Allow access</button>`:""}${ok?`<button class="btn i" data-a="abnow">Back up now</button>`:""}</div>`}</div>`}
+Object.assign(A,{abpick:()=>abPick(),aballow:()=>abAllow(),abnow:async()=>{if(await abRun("manual"))toast("Backup saved to "+AB.handle.name);render(true)}});
+{const f=A.bkup;A.bkup=async(...a)=>{await f(...a);AB.last=Date.now();try{localStorage.setItem(ABKEY,String(AB.last))}catch(e){};renderNav()}}
+{const f=A.dorestore;A.dorestore=async(...a)=>{if(AB.perm==="granted")await abRun("before-restore");return f(...a)}}
+{const _vs4=vSetup;vSetup=()=>{const h=_vs4();const i=h.indexOf('<div class="card" style="margin-top:14px"><h2>App lock');return i<0?h+abCard():h.slice(0,i)+abCard()+h.slice(i)}}
+{const _wn2=renderNav;renderNav=function(){_wn2();if(S.offline&&S.status==="ok"){const w=$("#who");if(w){const o=w.querySelector("#abbadge");if(o)o.remove();w.insertAdjacentHTML("afterbegin",`<div id="abbadge">${abBadge()}</div>`)}}}}
+setTimeout(abInit,1200);
 
 if(!S.pur)newPur();
 init();
