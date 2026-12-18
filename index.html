@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.13.0">
+<meta name="app-version" content="2.13.1">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -657,9 +657,9 @@ async function nextNo(kind,date){
 function invoiceHTML(i){
  const s=ST();const title=i.type==="quote"?"QUOTATION":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL OF SUPPLY");
  const inter=i.inter;const due=invDue(i);
- return `<div class="paper"><div class="ph"><div><h3>${esc(s.name)}</h3>${s.tagline?`<div style="font-weight:600;color:#444;margin:2px 0 4px">${esc(s.tagline).replace(/\n/g,"<br>")}</div>`:""}<div>${esc(s.address).replace(/\n/g,"<br>")}</div><div>${s.phone?"Ph: "+esc(s.phone):""} ${s.email?" · "+esc(s.email):""}</div>${s.gstin?`<div><b>GSTIN:</b> ${esc(s.gstin)} · State: ${esc(stateName(s.state))} (${esc(s.state)})</div>`:""}${s.fssai?`<div><b>FSSAI Lic. No:</b> ${esc(s.fssai)}</div>`:""}</div>
+ return `<div class="paper"><div class="ph"><div><h3>${esc(s.name)}</h3>${s.tagline?`<div style="font-weight:600;color:#444;margin:2px 0 4px">${esc(s.tagline).replace(/\n/g,"<br>")}</div>`:""}<div>${esc(s.address).replace(/\n/g,"<br>")}</div><div>${s.phone?"Ph: "+esc(s.phone):""} ${s.email?" · "+esc(s.email):""}</div>${s.gstin?`<div><b style="color:#000">GSTIN: ${esc(s.gstin)}</b> · State: ${esc(stateName(s.state))} (${esc(s.state)})</div>`:""}${s.fssai?`<div><b>FSSAI Lic. No:</b> ${esc(s.fssai)}</div>`:""}</div>
  <div style="text-align:right"><b style="font-size:15px;color:#b8205a">${title}</b><div>No: <b>${esc(i.no)}</b></div><div>Date: ${fd(i.date)}</div>${i.ref?`<div>Ref: ${esc(i.ref)}</div>`:""}${i.status==="cancelled"?`<div style="color:#bb1f2a;font-weight:700">CANCELLED</div>`:""}</div></div>
- <div style="margin-bottom:10px"><div style="color:#666">Bill to</div><b>${esc(i.party.name)}</b>${i.party.address?"<br>"+esc(i.party.address):""}${i.party.phone?"<br>Ph: "+esc(i.party.phone):""}${i.party.gstin?"<br>GSTIN: "+esc(i.party.gstin):""}${i.party.state?"<br>Place of supply: "+esc(stateName(i.party.state))+" ("+esc(i.party.state)+")":""}</div>
+ <div style="margin-bottom:10px"><div style="color:#666">Bill to</div><b>${esc(i.party.name)}</b>${i.party.address?"<br>"+esc(i.party.address):""}${i.party.phone?"<br>Ph: "+esc(i.party.phone):""}${i.party.gstin?"<br><b style=\"color:#000\">GSTIN: "+esc(i.party.gstin)+"</b>":""}${i.party.state?"<br>Place of supply: "+esc(stateName(i.party.state))+" ("+esc(i.party.state)+")":""}</div>
  <div class="scroll"><table><thead><tr><th>#</th><th>Item</th><th>HSN</th><th>Batch / Exp</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Disc</th><th class="r">Taxable</th><th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>
  ${(i.items||[]).map((it,n)=>`<tr><td>${n+1}</td><td>${esc(it.name)} ${esc(it.size||"")}</td><td>${esc(it.hsn)}</td><td>${esc(it.batch||"")}${it.exp?" / "+fd(it.exp):""}</td><td class="r">${qf(it.qty)} ${esc(it.unit||"")}</td><td class="r">${fmt(it.rate)}</td><td class="r">${num(it.disc)?num(it.disc)+"%":""}</td><td class="r">${fmt(it.taxable)}</td><td class="r">${num(it.gst)}%</td><td class="r">${fmt(it.amt)}</td></tr>`).join("")}
  </tbody></table></div>
@@ -680,7 +680,7 @@ function openInvoice(id,fallback){
  const i=S.d.invoices.find(x=>x.id===id)||fallback;if(!i)return;
  const s=ST();const due=invDue(i);
  const wa=`https://wa.me/${(i.party.phone||"").replace(/\D/g,"").replace(/^(\d{10})$/,"91$1")}?text=${encodeURIComponent(`${s.name}\n${i.type==="quote"?"Quotation":"Bill"} ${i.no} dated ${fd(i.date)}\nAmount: Rs. ${fmt(i.total)}${due>0?`\nBalance due: Rs. ${fmt(due)}`:""}${s.upi?`\nPay by UPI: ${s.upi}`:""}\nThank you!`)}`;
- const acts=[`<button class="btn" data-a="pdf" data-id="${esc(i.id)}">Download PDF</button>`,`<button class="btn" data-a="thermal" data-id="${esc(i.id)}">Thermal print (80 mm)</button>`,`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">Send on WhatsApp</a>`];
+ const acts=[`<button class="btn" data-a="pdf" data-id="${esc(i.id)}">Download PDF</button>`,`<button class="btn" data-a="thermal" data-id="${esc(i.id)}">Thermal print (80 mm)</button>`,`<button class="btn g" data-a="wapdf" data-id="${esc(i.id)}">📄 Send PDF on WhatsApp</button>`];
  if(i.status!=="cancelled"){
   if(i.type==="sale"&&due>0.009&&can("payments"))acts.push(`<button class="btn" data-a="recpay" data-id="${esc(i.id)}">Record payment</button>`);
   if(i.type==="quote")acts.push(`<button class="btn p" data-a="convert" data-id="${esc(i.id)}">Convert to bill</button>`);
@@ -697,13 +697,13 @@ async function pdfInvoice(i){
  doc.setFillColor(184,32,90);doc.rect(0,0,W,6,"F");
  doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(43,21,52);doc.text(s.name||"",40,40);
  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(40);
- let y=54;if(s.tagline){doc.setFont("helvetica","bold");for(const t of String(s.tagline).split("\n")){const L=doc.splitTextToSize(t,W*0.58);doc.text(L,40,y);y+=11*L.length}doc.setFont("helvetica","normal");y+=2}for(const ln of [s.address,(s.phone?"Ph: "+s.phone:"")+(s.email?"  "+s.email:""),s.gstin?"GSTIN: "+s.gstin+"   State: "+stateName(s.state)+" ("+s.state+")":"",s.fssai?"FSSAI Lic. No: "+s.fssai:""].join("\n").split("\n").filter(Boolean)){doc.text(ln,40,y);y+=12}
+ let y=54;if(s.tagline){doc.setFont("helvetica","bold");for(const t of String(s.tagline).split("\n")){const L=doc.splitTextToSize(t,W*0.58);doc.text(L,40,y);y+=11*L.length}doc.setFont("helvetica","normal");y+=2}for(const ln of [s.address,(s.phone?"Ph: "+s.phone:"")+(s.email?"  "+s.email:""),s.gstin?"\u0001GSTIN: "+s.gstin+"\n   State: "+stateName(s.state)+" ("+s.state+")":"",s.fssai?"FSSAI Lic. No: "+s.fssai:""].join("\n").split("\n").filter(Boolean)){if(ln[0]==="\u0001"){doc.setFont("helvetica","bold");doc.setTextColor(0);doc.text(ln.slice(1),40,y);doc.setFont("helvetica","normal");doc.setTextColor(40);y+=12;continue}if(ln.startsWith("   State: ")){y-=12;doc.text(ln.trim(),40+doc.getTextWidth("GSTIN: "+s.gstin)+12,y);y+=12;continue}doc.text(ln,40,y);y+=12}
  doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(184,32,90);doc.text(title,W-40,40,{align:"right"});
  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(40);doc.text("No: "+i.no,W-40,54,{align:"right"});doc.text("Date: "+fd(i.date),W-40,66,{align:"right"});if(i.ref)doc.text("Ref: "+i.ref,W-40,78,{align:"right"});
  if(i.status==="cancelled"){doc.setTextColor(187,31,42);doc.text("CANCELLED",W-40,90,{align:"right"});doc.setTextColor(40)}
  y=Math.max(y,92)+6;doc.setDrawColor(200);doc.line(40,y,W-40,y);y+=14;
  doc.setTextColor(110);doc.text("Bill to",40,y);y+=12;doc.setTextColor(20);doc.setFont("helvetica","bold");doc.text(i.party.name||"",40,y);doc.setFont("helvetica","normal");y+=12;
- for(const ln of [i.party.address,i.party.phone?"Ph: "+i.party.phone:"",i.party.gstin?"GSTIN: "+i.party.gstin:"",i.party.state?"Place of supply: "+stateName(i.party.state)+" ("+i.party.state+")":""].filter(Boolean)){doc.text(String(ln),40,y);y+=12}
+ for(const ln of [i.party.address,i.party.phone?"Ph: "+i.party.phone:"",i.party.gstin?"\u0001GSTIN: "+i.party.gstin:"",i.party.state?"Place of supply: "+stateName(i.party.state)+" ("+i.party.state+")":""].filter(Boolean)){if(String(ln)[0]==="\u0001"){doc.setFont("helvetica","bold");doc.setTextColor(0);doc.text(String(ln).slice(1),40,y);doc.setFont("helvetica","normal");doc.setTextColor(40);y+=12;continue}doc.text(String(ln),40,y);y+=12}
  doc.autoTable({startY:y+4,head:[["#","Item","HSN","Batch/Exp","Qty","Rate","Disc","Taxable","GST","Amount"]],body:(i.items||[]).map((it,n)=>[n+1,it.name+" "+(it.size||""),it.hsn||"",(it.batch||"")+(it.exp?" / "+fd(it.exp):""),qf(it.qty)+" "+(it.unit||""),fmt(it.rate),num(it.disc)?num(it.disc)+"%":"",fmt(it.taxable),num(it.gst)+"%",fmt(it.amt)]),
   styles:{fontSize:8,cellPadding:4},headStyles:{fillColor:[43,21,52]},columnStyles:{4:{halign:"right"},5:{halign:"right"},6:{halign:"right"},7:{halign:"right"},8:{halign:"right"},9:{halign:"right"}},margin:{left:40,right:40}});
  y=doc.lastAutoTable.finalY+14;
@@ -717,13 +717,13 @@ async function pdfInvoice(i){
  for(const ln of [s.bank?"Bank: "+s.bank:"",s.upi?"UPI: "+s.upi:"",i.notes?"Note: "+i.notes:""].filter(Boolean)){{const L=doc.splitTextToSize(ln,W-80);doc.text(L,40,y);y+=12*L.length}}
  y+=10;doc.setTextColor(90);doc.setFontSize(8);doc.text(doc.splitTextToSize((s.terms||"")+"  "+(s.footer||""),W-260),40,y);
  doc.setTextColor(40);doc.setFontSize(9);doc.text("For "+(s.name||""),W-40,y,{align:"right"});doc.text("Authorised signatory",W-40,y+40,{align:"right"});
- await saveFile(i.no.replace(/[\/\\]/g,"-")+".pdf",new Blob([doc.output("arraybuffer")]));
+ const _blob=new Blob([doc.output("arraybuffer")],{type:"application/pdf"});if(arguments[1]==="blob")return _blob;await saveFile(i.no.replace(/[\/\\]/g,"-")+".pdf",_blob);
 }
 function thermalHTML(i){
  const s=ST();const L=(a,b)=>`<div style="display:flex;justify-content:space-between"><span>${a}</span><span>${b}</span></div>`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(i.no)}</title><style>@page{size:80mm auto;margin:3mm}body{font:12px/1.35 monospace;width:72mm;margin:0 auto;color:#000}h1{font-size:15px;text-align:center;margin:0}.c{text-align:center}hr{border:0;border-top:1px dashed #000;margin:5px 0}table{width:100%;border-collapse:collapse;font-size:11px}td{vertical-align:top}.r{text-align:right}</style></head><body onload="window.print()">
- <h1>${esc(s.name)}</h1>${s.tagline?`<div class="c" style="font-size:11px">${esc(s.tagline).replace(/\n/g,"<br>")}</div>`:""}<div class="c">${esc(s.address).replace(/\n/g,"<br>")}${s.phone?"<br>Ph: "+esc(s.phone):""}${s.gstin?"<br>GSTIN: "+esc(s.gstin):""}${s.fssai?"<br>FSSAI: "+esc(s.fssai):""}</div><hr>
- <div class="c"><b>${i.type==="quote"?"QUOTATION":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL")}</b></div>${L("No: "+esc(i.no),fd(i.date))}${L("To: "+esc(i.party.name),"")}${i.party.gstin?L("GSTIN: "+esc(i.party.gstin),""):""}<hr>
+ <h1>${esc(s.name)}</h1>${s.tagline?`<div class="c" style="font-size:11px">${esc(s.tagline).replace(/\n/g,"<br>")}</div>`:""}<div class="c">${esc(s.address).replace(/\n/g,"<br>")}${s.phone?"<br>Ph: "+esc(s.phone):""}${s.gstin?"<br><b>GSTIN: "+esc(s.gstin)+"</b>":""}${s.fssai?"<br>FSSAI: "+esc(s.fssai):""}</div><hr>
+ <div class="c"><b>${i.type==="quote"?"QUOTATION":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL")}</b></div>${L("No: "+esc(i.no),fd(i.date))}${L("To: "+esc(i.party.name),"")}${i.party.gstin?L("<b>GSTIN: "+esc(i.party.gstin)+"</b>",""):""}<hr>
  <table>${(i.items||[]).map(it=>`<tr><td colspan="3">${esc(it.name)} ${esc(it.size||"")}${it.batch?" [B:"+esc(it.batch)+"]":""}</td></tr><tr><td>${qf(it.qty)} x ${fmt(it.rate)}${num(it.disc)?" -"+num(it.disc)+"%":""}</td><td>${num(it.gst)}%</td><td class="r">${fmt(it.amt)}</td></tr>`).join("")}</table><hr>
  ${L("Taxable",fmt(i.taxable))}${i.inter?L("IGST",fmt(i.igst)):L("CGST",fmt(i.cgst))+L("SGST",fmt(i.sgst))}${num(i.roundOff)?L("Round off",fmt(i.roundOff)):""}<hr>
  <div style="font-size:15px;font-weight:bold">${L("TOTAL","Rs. "+fmt(i.total))}</div>${i.type!=="quote"?L((i.type==="return"?"Refunded":"Paid")+" ("+esc(i.mode||"")+")",fmt(i.paid)):""}${i.type==="sale"&&invDue(i)>0?L("Balance",fmt(invDue(i))):""}<hr>
@@ -1846,7 +1846,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.13.0";
+const APP_VERSION="2.13.1";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2305,6 +2305,21 @@ gdCard=()=>gsCard();gdBadge=()=>gsBadge();
  const cur=JSON.parse(window._localDump());for(const c of TXC){if(!cur[c])continue;for(const id of Object.keys(cur[c]))if(coOf(cur[c][id])===co)delete cur[c][id]}
  for(const [c,docs] of Object.entries(D)){if(c==="settings")continue;cur[c]=cur[c]||{};for(const [id,v] of Object.entries(docs))cur[c][id]={...v,coId:TXC.includes(c)?(v.coId||co):v.coId}}
  window._localLoad(JSON.stringify(cur));S._restore=null;S._restoreCo=null;closeModal();toast(coName(co)+" restored from backup")}}
+
+
+/* ---- v2.13.1: send the bill PDF itself on WhatsApp ---- */
+async function waShare(i){
+ const name=i.no.replace(/[\/\\]/g,"-")+".pdf";let blob;try{blob=await pdfInvoice(i,"blob")}catch(e){}if(!blob){toast("Couldn't make the PDF.","bad");return}
+ const file=new File([blob],name,{type:"application/pdf"});
+ const share=async()=>{try{await navigator.share({files:[file],title:name});return true}catch(e){if(e&&e.name==="AbortError")return true;return false}};
+ if(navigator.canShare&&navigator.canShare({files:[file]})){if(await share())return;
+  /* the browser needs a fresh click after making the PDF */
+  modal("Send on WhatsApp",`<p style="margin-top:0">The bill PDF <b>${esc(name)}</b> is ready.</p><p class="small muted">Press the button, then choose <b>WhatsApp</b> and the customer.</p>`,`<button class="btn" data-mclose>Cancel</button><button class="btn g" id="wago">📄 Share PDF</button>`,{nofocus:true});$("#wago").onclick=async()=>{closeModal();await share()};return}
+ /* no file sharing in this browser: save the PDF and open the customer's chat */
+ await saveFile(name,blob);const ph=(i.party&&i.party.phone||"").replace(/\D/g,"").replace(/^(\d{10})$/,"91$1");
+ modal("Send on WhatsApp",`<p style="margin-top:0">The PDF <b>${esc(name)}</b> is saved in your <b>Downloads</b>.</p><ol class="small" style="padding-left:18px;line-height:1.8;margin:0"><li>Click <b>Open WhatsApp</b>${ph?" (opens this customer's chat)":""}.</li><li>Click 📎 <b>Attach → Document</b> and choose <b>${esc(name)}</b> from Downloads. Or drag the file into the chat.</li></ol>`,
+  `<button class="btn" data-mclose>Close</button><a class="btn g" href="${ph?"https://wa.me/"+ph:"https://web.whatsapp.com/"}" target="_blank" rel="noopener">Open WhatsApp</a>`,{nofocus:true})}
+A.wapdf=b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id)||(S.raw.invoices||[]).find(x=>x.id===b.dataset.id);if(i)waShare(i)};
 
 if(!S.pur)newPur();
 init();
