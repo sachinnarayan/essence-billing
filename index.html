@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.10.0">
+<meta name="app-version" content="2.10.1">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -260,7 +260,7 @@ const dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1,2)+"-"+pad(d.getDate(),2);
 const today=()=>dstr(new Date());
 const fd=s=>s?String(s).split("-").reverse().join("/"):"";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const ST=()=>({...DEFSET,...S.set,...coFields(S.coCtx||(S.co&&S.co!=="all"?S.co:cos()[0].id)),...(S._forceNeg?{allowNeg:true}:{})});
+const ST=()=>({...DEFSET,...S.set,...coFields(S.coCtx||(S.co&&S.co!=="all"?S.co:cos()[0].id)),...(S._seller||{}),...(S._forceNeg?{allowNeg:true}:{})});
 const stateName=c=>(STATES.find(s=>s[0]===c)||[,""])[1];
 const fyOf=ds=>{const d=new Date(ds+"T00:00:00");const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return String(y%100).padStart(2,"0")+"-"+String((y+1)%100).padStart(2,"0")};
 const daysTo=ds=>Math.round((new Date(ds+"T00:00:00")-new Date(today()+"T00:00:00"))/864e5);
@@ -1656,7 +1656,8 @@ const coById=id=>cos().find(c=>c.id===id);
 const coName=id=>{const c=coById(id);return c?c.name:"—"};
 const coShort=id=>{const c=coById(id);return c?(c.short||c.name.split(/\s+/).map(w=>w[0]).join("").slice(0,4).toUpperCase()):"?"};
 const curCo=()=>S.coCtx||(S.co&&S.co!=="all"?S.co:cos()[0].id);
-function coFields(id){if(!id)return{};const c=coById(id);if(!c||!Array.isArray(S.set.companies))return{};const o={};for(const k of COKEYS)if(c[k]!==undefined&&c[k]!=="")o[k]=c[k];return o}
+const IDKEYS=["name","short","gstin","state","address","phone","email","fssai","prefix","bank","upi"];
+function coFields(id){if(!id)return{};const c=coById(id);if(!c||!Array.isArray(S.set.companies))return{};const o={};for(const k of COKEYS){if(IDKEYS.includes(k))o[k]=c[k]??"";else if(c[k]!==undefined&&c[k]!=="")o[k]=c[k]}if(!o.prefix)delete o.prefix;return o}
 function coFilter(c){const raw=S.raw[c]||[];if(!TXC.includes(c))return raw;if(!S.co||S.co==="all")return multi()&&(c==="invoices"||c==="purchases")?raw.filter(x=>!x.transfer):raw;return raw.filter(x=>coOf(x)===S.co)}
 function refilter(){for(const c of TXC)S.d[c]=coFilter(c)}
 function setCo(id){S.co=id;try{localStorage.setItem("essence_co",id)}catch(e){}refilter();compute();S.f.gst.p="";render()}
@@ -1671,7 +1672,7 @@ function coStock(){
 }
 /* wrap the database so every new record is stamped with its company */
 function coWrapDb(db){
- const stamp=(c,v)=>{if(TXC.includes(c)&&v&&!v.coId)v={...v,coId:curCo()};if(c==="invoices"&&S._extra){v={...v,...S._extra}}return v};
+ const stamp=(c,v)=>{if(TXC.includes(c)&&v&&!v.coId)v={...v,coId:curCo()};if(c==="invoices"&&v&&!v.seller){const p=S.coCtx;S.coCtx=v.coId||curCo();const t=ST();S.coCtx=p;v={...v,seller:Object.fromEntries(IDKEYS.map(k=>[k,t[k]??""]))}}if(c==="invoices"&&S._extra){v={...v,...S._extra}}return v};
  const wrapDoc=(c,d,id)=>({...d,id,onSnapshot:(...a)=>d.onSnapshot(...a),get:(...a)=>d.get(...a),update:(...a)=>d.update(...a),delete:(...a)=>d.delete(...a),acquire:(...a)=>d.acquire(...a),
   set:async v=>{v=stamp(c,v);const r=await d.set(v);(S._created||(S._created=[])).push({c,id,v});return r}});
  return{...db,doc:p=>{const [c,id]=p.split("/");return wrapDoc(c,db.doc(p),id)},collection:c=>{const col=db.collection(c);return{...col,onSnapshot:(...a)=>col.onSnapshot(...a),doc:()=>{const d=col.doc();const id=d.id||(d.path||"").split("/").pop()||"";return wrapDoc(c,d,id)}}}};
@@ -1830,8 +1831,9 @@ document.addEventListener("input",e=>{const t=e.target;if(t.dataset.ce&&S._coEdi
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.ce&&S._coEdit){const c=S._coEdit.find(x=>x.id===t.dataset.ci);if(c)c[t.dataset.ce]=t.value}});
 
 const gid=(pk,form)=>((curCo()==="main"?"":curCo()+"_")+pk+"_"+form).replace(/[^\w-]/g,"_");
-{const _w=f=>function(i,...a){const p=S.coCtx;S.coCtx=coOf(i);let r;try{r=f.call(this,i,...a)}catch(e){S.coCtx=p;throw e}if(r&&typeof r.then==="function")return r.finally(()=>{S.coCtx=p});S.coCtx=p;return r};
+{const _w=f=>function(i,...a){const p=S.coCtx,ps=S._seller;S.coCtx=coOf(i);S._seller=i&&i.seller||null;const back=()=>{S.coCtx=p;S._seller=ps};let r;try{r=f.call(this,i,...a)}catch(e){back();throw e}if(r&&typeof r.then==="function")return r.finally(back);back();return r;S.coCtx=p;return r};
  invoiceHTML=_w(invoiceHTML);thermalHTML=_w(thermalHTML);pdfInvoice=_w(pdfInvoice);}
+{const _oi=openInvoice;openInvoice=function(id,fb){const i=S.d.invoices.find(x=>x.id===id)||(S.raw.invoices||[]).find(x=>x.id===id)||fb;if(!i)return;const p=S.coCtx,ps=S._seller;S.coCtx=coOf(i);S._seller=i.seller||null;try{return _oi(i.id,i)}finally{S.coCtx=p;S._seller=ps}}}
 {const _sb=saveBill;saveBill=v=>saveBillMulti(v,_sb);}
 {const _rc=renderCart;renderCart=function(){_rc();decorateCart()};}
 {const _ab=addToBill;addToBill=function(pid){_ab(pid);if(multi()&&S.bill){let ch=0;for(const l of S.bill.lines)if(!l.coId){l.coId=S.bill.coMode==="quick"?S.bill.coId:autoCo(l.pid,l.qty);ch=1}if(ch)renderCart()}};}
@@ -1842,7 +1844,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.10.0";
+const APP_VERSION="2.10.1";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
