@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.12.0">
+<meta name="app-version" content="2.12.1">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -331,7 +331,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#modal").classLi
 /* ---------- compute ---------- */
 function compute(){
  const bm={};
- const add=(pid,b,exp,q,cost)=>{if(!pid)return;const key=pid+"|"+(b||"");const o=bm[key]||(bm[key]={key,pid,batch:b||"",exp:"",qty:0,cost:0});o.qty=r3(o.qty+q);if(exp&&(!o.exp||exp<o.exp))o.exp=exp;if(cost>0)o.cost=cost};
+ const add=(pid,b,exp,q,cost)=>{if(!pid)return;const key=pid+"|"+(b||"");const o=bm[key]||(bm[key]={key,pid,batch:b||"",exp:"",qty:0,cost:0});o.qty=r3(o.qty+q);if(b&&exp&&(!o.exp||exp<o.exp))o.exp=exp;if(cost>0)o.cost=cost};
  for(const p of S.d.purchases){if(p.status==="cancelled")continue;for(const it of p.items||[])add(it.pid,it.batch,it.exp,num(it.qty),num(it.rate))}
  for(const a of S.d.adjustments)add(a.pid,a.batch,a.exp,num(a.qty),num(a.cost));
  for(const i of S.d.invoices){if(i.status==="cancelled"||i.type==="quote")continue;const sg=i.type==="return"?1:-1;for(const it of i.items||[])add(it.pid,it.batch,it.exp,sg*num(it.qty),0)}
@@ -1833,7 +1833,7 @@ document.addEventListener("input",e=>{const t=e.target;if(t.dataset.ce&&S._coEdi
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.ce&&S._coEdit){const c=S._coEdit.find(x=>x.id===t.dataset.ci);if(c)c[t.dataset.ce]=t.value}});
 
 const gid=(pk,form)=>((curCo()==="main"?"":curCo()+"_")+pk+"_"+form).replace(/[^\w-]/g,"_");
-{const _w=f=>function(i,...a){const p=S.coCtx,ps=S._seller;S.coCtx=coOf(i);S._seller=i&&i.seller||null;const back=()=>{S.coCtx=p;S._seller=ps};let r;try{r=f.call(this,i,...a)}catch(e){back();throw e}if(r&&typeof r.then==="function")return r.finally(back);back();return r;S.coCtx=p;return r};
+{const _w=f=>function(i,...a){if(i&&Array.isArray(i.items)&&i.items.some(it=>it.exp&&!it.batch))i={...i,items:i.items.map(it=>it.batch?it:{...it,exp:""})};const p=S.coCtx,ps=S._seller;S.coCtx=coOf(i);S._seller=i&&i.seller||null;const back=()=>{S.coCtx=p;S._seller=ps};let r;try{r=f.call(this,i,...a)}catch(e){back();throw e}if(r&&typeof r.then==="function")return r.finally(back);back();return r;S.coCtx=p;return r};
  invoiceHTML=_w(invoiceHTML);thermalHTML=_w(thermalHTML);pdfInvoice=_w(pdfInvoice);}
 {const _oi=openInvoice;openInvoice=function(id,fb){const i=S.d.invoices.find(x=>x.id===id)||(S.raw.invoices||[]).find(x=>x.id===id)||fb;if(!i)return;const p=S.coCtx,ps=S._seller;S.coCtx=coOf(i);S._seller=i.seller||null;try{return _oi(i.id,i)}finally{S.coCtx=p;S._seller=ps}}}
 {const _sb=saveBill;saveBill=v=>saveBillMulti(v,_sb);}
@@ -1846,7 +1846,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.12.0";
+const APP_VERSION="2.12.1";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2236,6 +2236,11 @@ A.delinv=async b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id);if(!i)retur
 {const _st=start;start=function(...a){if(!unsubs.ctr&&S.db)unsubs.ctr=S.db.doc("meta/counters").onSnapshot(x=>{S.ctr=x.exists?x.data():{};if(S.view==="setup"&&!$("#modal").classList.contains("on"))render(true)},()=>{});return _st.apply(this,a)}}
 /* the Delete button sits inside a clickable row: stop the row from opening the bill */
 document.addEventListener("click",e=>{const d=e.target.closest('[data-a="delinv"]');if(d&&d.closest("tr.click")){e.stopPropagation();e.preventDefault();A.delinv(d)}},true);
+
+
+/* ---- v2.12.1: expiry only with a batch; warn when billing an expired batch ---- */
+{const _ab2=addToBill;addToBill=function(pid){_ab2(pid);if(S.bill)for(const l of S.bill.lines)if(!l.batch)l.exp=""}}
+{const _rc2=renderCart;renderCart=function(){_rc2();if(!S.bill)return;const t=today();for(const tr of document.querySelectorAll("#cart tr[data-k]")){const l=S.bill.lines.find(x=>x.k===tr.dataset.k);const nm=tr.querySelector("td.nm");if(!l||!nm||nm.querySelector(".exptag"))continue;if(l.batch&&l.exp&&l.exp<t)nm.insertAdjacentHTML("beforeend",`<div class="exptag" style="margin-top:4px"><span class="tag b">⚠ Batch ${esc(l.batch)} expired ${fd(l.exp)}</span></div>`)}}}
 
 if(!S.pur)newPur();
 init();
