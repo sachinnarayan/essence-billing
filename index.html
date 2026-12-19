@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.13.3">
+<meta name="app-version" content="3.1.0">
 <title>Essence Billing v2 (Test)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +212,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v2.13</small></div>
+      <div><b id="bizname">Essence Billing</b><small>Billing · Accounts · GST · v3.1</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -227,7 +227,7 @@ table{font-size:13px}
 {
 /* ---------- constants ---------- */
 const STATES=[["01","Jammu & Kashmir"],["02","Himachal Pradesh"],["03","Punjab"],["04","Chandigarh"],["05","Uttarakhand"],["06","Haryana"],["07","Delhi"],["08","Rajasthan"],["09","Uttar Pradesh"],["10","Bihar"],["11","Sikkim"],["12","Arunachal Pradesh"],["13","Nagaland"],["14","Manipur"],["15","Mizoram"],["16","Tripura"],["17","Meghalaya"],["18","Assam"],["19","West Bengal"],["20","Jharkhand"],["21","Odisha"],["22","Chhattisgarh"],["23","Madhya Pradesh"],["24","Gujarat"],["26","Dadra & Nagar Haveli and Daman & Diu"],["27","Maharashtra"],["29","Karnataka"],["30","Goa"],["31","Lakshadweep"],["32","Kerala"],["33","Tamil Nadu"],["34","Puducherry"],["35","Andaman & Nicobar"],["36","Telangana"],["37","Andhra Pradesh"],["38","Ladakh"],["97","Other Territory"]];
-const PERMS=[["discount","Give discounts / change rates"],["quote","Make quotations & sales returns"],["cancel","Cancel bills"],["products","Add & edit products"],["stockAdj","Adjust stock (damage, opening…)"],["purchase","Enter purchases"],["parties","Add & edit customers / suppliers"],["payments","Record payments & expenses"],["reports","See reports & business totals"],["cost","See purchase cost & profit"],["editbill","Delete bills"]];
+const PERMS=[["discount","Give discounts / change rates"],["quote","Make proformas & sales returns"],["cancel","Cancel bills"],["products","Add & edit products"],["stockAdj","Adjust stock (damage, opening…)"],["purchase","Enter purchases"],["parties","Add & edit customers / suppliers"],["payments","Record payments & expenses"],["reports","See reports & business totals"],["cost","See purchase cost & profit"],["editbill","Delete bills"]];
 const DEF_PERMS={parties:true,quote:true};
 const UNITS=["Bottle","Pcs","Pack","Jar","Box","Kg","g","L","ml"];
 const MODES=["Cash","UPI","Card","Bank","Cheque","Credit"];
@@ -240,7 +240,7 @@ const NAV=[["dash","Dashboard","",""],["bill","New bill","","F2"],["invoices","B
 
 /* ---------- state ---------- */
 const S={raw:{},co:"",coCtx:null,db:null,user:null,dl:null,uid:null,admin:false,owner:false,me:null,myName:"",status:"loading",view:"dash",
- d:{products:[],parties:[],invoices:[],purchases:[],adjustments:[],payments:[],expenses:[],staff:[],requests:[],gstfilings:[],ledgers:[],entries:[]},
+ d:{products:[],parties:[],invoices:[],purchases:[],adjustments:[],payments:[],expenses:[],staff:[],requests:[],gstfilings:[],ledgers:[],entries:[],daylog:[]},
  set:{},names:{},bm:{},stock:{},bal:{},alloc:{},loaded:new Set(),myReq:null,
  bill:null,pur:null,
  f:{inv:{q:"",type:"all",range:"month",from:"",to:""},prod:{q:"",tab:"items",cat:""},party:{tab:"customer",q:""},money:{tab:"in",range:"month",from:"",to:""},pur:{range:"month",from:"",to:""},rep:{key:"sales",range:"month",from:"",to:""},acc:{tab:"recv",range:"fy",from:"",to:"",book:"Cash"},gst:{p:"",fy:""},ins:{range:"fy",from:"",to:""}}};
@@ -350,9 +350,9 @@ const activeSales=r=>S.d.invoices.filter(i=>i.status!=="cancelled"&&(i.type==="s
 const sgn=i=>i.type==="return"?-1:1;
 
 /* ---------- offline mode: runs from a downloaded file, data kept in this browser ---------- */
-const LKEY="essence_billing_v2_data";
+const LKEY=/\/beta\//.test(location.pathname)?"essence_billing_beta_data":"essence_billing_v2_data";
 function localClaude(){
- let st={};try{st=JSON.parse(localStorage.getItem(LKEY)||"{}")||{}}catch(e){st={}}
+ let st={};try{st=JSON.parse(localStorage.getItem(LKEY)||(LKEY.includes("beta")?localStorage.getItem("essence_billing_v2_data"):"")||"{}")||{}}catch(e){st={}}
  const subs=new Set();const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(st))}catch(e){toast("Browser storage is full. Download a backup.","bad")}};
  const fire=()=>{save();setTimeout(()=>subs.forEach(f=>f()),0)};
  const put=(c,id,v)=>{if(["__proto__","constructor","prototype"].includes(c)||["__proto__","constructor","prototype"].includes(id))return;(st[c]=st[c]||{})[id]=JSON.parse(JSON.stringify(v))};
@@ -393,7 +393,7 @@ function gate(){
 }
 function start(){
  const first=S.status!=="ok";S.status="ok";
- const cols=["products","parties","invoices","purchases","adjustments","payments","expenses","gstfilings","ledgers","entries"];if(S.admin)cols.push("requests");
+ const cols=["products","parties","invoices","purchases","adjustments","payments","expenses","gstfilings","ledgers","entries","daylog"];if(S.admin)cols.push("requests");
  for(const c of cols)if(!unsubs[c])unsubs[c]=S.db.collection(c).onSnapshot(s=>{S.raw[c]=s.docs.map(x=>({id:x.id,...x.data()}));S.d[c]=coFilter(c);S.loaded.add(c);changed(c)},e=>{S.loaded.add(c);toast("Couldn't load "+c+" ("+((e&&e.code)||"error")+")","bad")});
  if(first){const h=(location.hash||"").slice(1);go(NAV.some(n=>n[0]===h)||h==="purchase"?h:"dash",true)}else render();
 }
@@ -419,8 +419,8 @@ function changed(c){
 /* ---------- nav / render ---------- */
 function navOK(n){if(n[0]==="cocheck")return false;if(n[2]==="@admin")return S.admin;if(n[2])return can(n[2]);return true}
 function renderNav(){
- if(S.status==="ok"){let v=S.co;if(!v){try{v=localStorage.getItem("essence_co")||""}catch(e){}}if(v==="all"||!coById(v))v=cos()[0].id;if(v!==S.co){S.co=v;refilter();compute()}}
- const cw=$("#cosw");if(cw)cw.innerHTML=coSwitch();if(S.status==="ok"){const bn=$("#bizname");if(bn)bn.textContent=multi()&&S.co==="all"?"All companies":ST().name}
+ if(S.status==="ok"){let v=S.co;if(!v){try{v=localStorage.getItem("essence_co")||""}catch(e){}}if(v!=="all"&&!coById(v))v=multi()?"all":cos()[0].id;if(v==="all"&&!multi())v=cos()[0].id;if(v!==S.co){S.co=v;refilter();compute()}}
+ const cw=$("#cosw");if(cw)cw.innerHTML=coSwitch();if(S.status==="ok"){const bn=$("#bizname");if(bn)bn.textContent=multi()&&S.co==="all"?"Essence Billing":ST().name}
  $("#nav").innerHTML=S.status==="ok"?navHTML():"";
  $("#who").innerHTML=S.status==="ok"&&S.offline?`<div class="small" style="margin-bottom:8px;opacity:.85">Offline copy: data is saved in this browser on this computer only.</div><div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s" data-a="bkup" style="background:transparent;color:inherit;border-color:var(--line)">Backup</button><label class="btn s" style="background:transparent;color:inherit;border-color:var(--line)">Restore<input type="file" accept=".json,application/json,text/plain" id="restorefile" hidden></label></div><b>Owner</b>Admin`:S.status==="ok"?`<b>${esc(S.me&&S.me.name||S.myName||"You")}</b>${S.admin?"Admin":"Staff"}${S.owner?" · owner":""}`:"";
 }
@@ -476,7 +476,7 @@ function vDash(){
  const mx=Math.max(1,...days.map(d=>d[1]));
  const recent=[...S.d.invoices].filter(i=>full||i.createdBy===S.uid).sort((a,b)=>num(b.createdAt)-num(a.createdAt)).slice(0,8);
  const sample=S.d.products.some(p=>p.sample);
- return `<div class="top"><div><h1>${full?"Today at "+esc(multi()&&S.co==="all"?"all companies":s.name):"Good to see you, "+esc((S.me&&S.me.name)||S.myName||"")}</h1><div class="muted small">${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div></div>
+ return `<div class="top"><div><h1>${full?"Today at "+esc(multi()&&S.co==="all"?"both companies":s.name):"Good to see you, "+esc((S.me&&S.me.name)||S.myName||"")}</h1><div class="muted small">${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div></div>
  <div class="acts"><button class="btn p" data-go="bill">+ New bill <span class="small" style="opacity:.7">F2</span></button></div></div>
  ${S.admin&&!s.state?`<div class="banner">Add your business name, GSTIN and state so GST is split correctly on bills.<button class="btn s" data-go="setup">Open setup</button></div>`:""}
  ${sample?`<div class="banner info">The products, customers and stock shown are sample data to try the app. ${S.admin?"Delete them from Business setup when you're ready.":""}</div>`:""}
@@ -502,7 +502,7 @@ function vDash(){
 }
 function statusTag(i){
  if(i.status==="cancelled")return`<span class="tag b">Cancelled</span>`;
- if(i.type==="quote")return`<span class="tag">Quotation</span>`;
+ if(i.type==="quote")return`<span class="tag">Proforma</span>`;
  if(i.type==="return")return`<span class="tag a">Return</span>`;
  const d=invDue(i);return d>0.009?`<span class="tag w">Due ${inr(d)}</span>`:`<span class="tag ok">Paid</span>`;
 }
@@ -525,8 +525,8 @@ function calcDoc(lines,inter,round){
 }
 function vBill(){
  const b=S.bill;const s=ST();const custs=S.d.parties.filter(p=>p.type==="customer").sort((a,c)=>a.name.localeCompare(c.name));
- const types=[["sale","Tax invoice"]];if(can("quote")){types.push(["quote","Quotation"],["return","Sales return"])}
- return `<div class="top"><h1>${b.type==="quote"?"New quotation":b.type==="return"?"Sales return / credit note":"New bill"}</h1><div class="acts"><button class="btn" data-a="clearbill">Clear</button></div></div>
+ const types=[["sale","Tax invoice"]];if(can("quote")){types.push(["quote","Proforma"],["return","Sales return"])}
+ return `<div class="top"><h1>${b.type==="quote"?"New proforma invoice":b.type==="return"?"Sales return / credit note":"New bill"}</h1><div class="acts"><button class="btn" data-a="clearbill">Clear</button></div></div>
  <div class="billgrid">
  <section class="card">
   ${billCoBar()}
@@ -629,13 +629,13 @@ async function saveBill(view){
  S.saving=true;
  try{
   const n=await nextNo(b.type,b.date);
-  const pre=b.type==="quote"?"QT":b.type==="return"?"CN":(s.prefix||"INV");
+  const pre=b.type==="quote"?"PI":b.type==="return"?"CN":(s.prefix||"INV");
   const doc={type:b.type,no:pre+"/"+fyOf(b.date)+"/"+pad(n,4),seq:n,fy:fyOf(b.date),date:b.date,partyId:pt?pt.id:"",
    party:pt?{name:pt.name,gstin:pt.gstin||"",state:pt.state||"",phone:pt.phone||"",address:pt.address||""}:{name:b.cname?b.cname+" (counter sale)":COUNTER,gstin:"",state:"",phone:b.cphone||"",address:"",counter:true},
    inter,list:b.list,items:lines.map(l=>{const c=calcLine(l,inter);return{pid:l.pid,name:l.name,size:l.size,hsn:l.hsn,unit:l.unit,batch:l.batch||"",exp:l.exp||"",qty:r3(l.qty),rate:r2(l.rate),disc:r2(l.disc),gst:num(l.gst),incl:!!l.incl,cost:r2(l.cost),taxable:c.taxable,cgst:c.cgst,sgst:c.sgst,igst:c.igst,amt:c.amt}}),
    taxable:t.taxable,cgst:t.cgst,sgst:t.sgst,igst:t.igst,disc:t.disc,roundOff:t.round,total:t.total,paid:r2(paid),mode:b.type==="quote"?"":(paid>0?b.mode:"Credit"),notes:b.notes||"",ref:b.ref||"",status:"active",createdBy:S.uid||"",createdAt:Date.now()};
   const ref=S.db.collection("invoices").doc();await ref.set(doc);
-  toast((b.type==="quote"?"Quotation ":b.type==="return"?"Credit note ":"Bill ")+doc.no+" saved");
+  toast((b.type==="quote"?"Proforma ":b.type==="return"?"Credit note ":"Bill ")+doc.no+" saved");
   const keep={type:b.type==="quote"?"quote":"sale",list:b.list};newBill(keep.type);S.bill.list=keep.list;
   render();
   if(view)openInvoice(ref.id,{...doc,id:ref.id});else setTimeout(()=>{$("#bq")&&$("#bq").focus()},30);
@@ -655,7 +655,7 @@ async function nextNo(kind,date){
 
 /* ---------- invoice view / print ---------- */
 function invoiceHTML(i){
- const s=ST();const title=i.type==="quote"?"QUOTATION":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL OF SUPPLY");
+ const s=ST();const title=i.type==="quote"?"PROFORMA INVOICE":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL OF SUPPLY");
  const inter=i.inter;const due=invDue(i);
  return `<div class="paper"><div class="ph"><div><h3>${esc(s.name)}</h3>${s.tagline?`<div style="font-weight:600;color:#444;margin:2px 0 4px">${esc(s.tagline).replace(/\n/g,"<br>")}</div>`:""}<div>${esc(s.address).replace(/\n/g,"<br>")}</div><div>${s.phone?"Ph: "+esc(s.phone):""} ${s.email?" · "+esc(s.email):""}</div>${s.gstin?`<div><b style="color:#000">GSTIN: ${esc(s.gstin)}</b> · State: ${esc(stateName(s.state))} (${esc(s.state)})</div>`:""}${s.fssai?`<div><b>FSSAI Lic. No:</b> ${esc(s.fssai)}</div>`:""}</div>
  <div style="text-align:right"><b style="font-size:15px;color:#b8205a">${title}</b><div>No: <b>${esc(i.no)}</b></div><div>Date: ${fd(i.date)}</div>${i.ref?`<div>Ref: ${esc(i.ref)}</div>`:""}${i.status==="cancelled"?`<div style="color:#bb1f2a;font-weight:700">CANCELLED</div>`:""}</div></div>
@@ -679,7 +679,7 @@ function gstSplitHTML(i){const g=gstSplit(i);if(!g.length)return"";return `<tabl
 function openInvoice(id,fallback){
  const i=S.d.invoices.find(x=>x.id===id)||fallback;if(!i)return;
  const s=ST();const due=invDue(i);
- const wa=`https://wa.me/${(i.party.phone||"").replace(/\D/g,"").replace(/^(\d{10})$/,"91$1")}?text=${encodeURIComponent(`${s.name}\n${i.type==="quote"?"Quotation":"Bill"} ${i.no} dated ${fd(i.date)}\nAmount: Rs. ${fmt(i.total)}${due>0?`\nBalance due: Rs. ${fmt(due)}`:""}${s.upi?`\nPay by UPI: ${s.upi}`:""}\nThank you!`)}`;
+ const wa=`https://wa.me/${(i.party.phone||"").replace(/\D/g,"").replace(/^(\d{10})$/,"91$1")}?text=${encodeURIComponent(`${s.name}\n${i.type==="quote"?"Proforma":"Bill"} ${i.no} dated ${fd(i.date)}\nAmount: Rs. ${fmt(i.total)}${due>0?`\nBalance due: Rs. ${fmt(due)}`:""}${s.upi?`\nPay by UPI: ${s.upi}`:""}\nThank you!`)}`;
  const acts=[`<button class="btn" data-a="pdf" data-id="${esc(i.id)}">Download PDF</button>`,`<button class="btn" data-a="thermal" data-id="${esc(i.id)}">Thermal print (80 mm)</button>`,`<button class="btn g" data-a="wapdf" data-id="${esc(i.id)}">📄 Send PDF on WhatsApp</button>`];
  if(i.status!=="cancelled"){
   if(i.type==="sale"&&due>0.009&&can("payments"))acts.push(`<button class="btn" data-a="recpay" data-id="${esc(i.id)}">Record payment</button>`);
@@ -688,12 +688,12 @@ function openInvoice(id,fallback){
   if(can("cancel"))acts.push(`<button class="btn d" data-a="cancelinv" data-id="${esc(i.id)}">Cancel</button>`);
  }
  if(can("editbill"))acts.push(`<button class="btn d" data-a="delinv" data-id="${esc(i.id)}">Delete</button>`);
- modal((i.type==="quote"?"Quotation ":i.type==="return"?"Credit note ":"Bill ")+i.no,invoiceHTML(i)+`<div class="small muted" style="margin-top:8px">Made by ${esc(nameOf(i.createdBy))}${i.createdAt?" at "+new Date(i.createdAt).toLocaleString("en-IN"):""}${i.status==="cancelled"&&i.cancelledBy?` · cancelled by ${esc(nameOf(i.cancelledBy))}`:""}. To print on paper, download the PDF and print it.</div>`,acts.join(""),{wide:true,nofocus:true});
+ modal((i.type==="quote"?"Proforma ":i.type==="return"?"Credit note ":"Bill ")+i.no,invoiceHTML(i)+`<div class="small muted" style="margin-top:8px">Made by ${esc(nameOf(i.createdBy))}${i.createdAt?" at "+new Date(i.createdAt).toLocaleString("en-IN"):""}${i.status==="cancelled"&&i.cancelledBy?` · cancelled by ${esc(nameOf(i.cancelledBy))}`:""}. To print on paper, download the PDF and print it.</div>`,acts.join(""),{wide:true,nofocus:true});
 }
 async function pdfInvoice(i){
  try{await loadLib(LIB.jspdf);await loadLib(LIB.at)}catch(e){toast("Couldn't load the PDF library. Check your connection.","bad");return}
  const s=ST();const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"pt",format:"a4"});const W=doc.internal.pageSize.getWidth();
- const title=i.type==="quote"?"QUOTATION":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL OF SUPPLY");
+ const title=i.type==="quote"?"PROFORMA INVOICE":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL OF SUPPLY");
  doc.setFillColor(184,32,90);doc.rect(0,0,W,6,"F");
  doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(43,21,52);doc.text(s.name||"",40,40);
  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(40);
@@ -714,7 +714,7 @@ async function pdfInvoice(i){
  doc.autoTable({startY:y,head:[i.inter?["GST %","Taxable","IGST"]:["GST %","Taxable","CGST","SGST"]],body:gs.map(g=>i.inter?[g.rate+"%",fmt(g.taxable),fmt(g.igst)]:[g.rate+"%",fmt(g.taxable),fmt(g.cgst),fmt(g.sgst)]),styles:{fontSize:8,cellPadding:3},headStyles:{fillColor:[240,234,243],textColor:40},margin:{left:40},tableWidth:250});
  y=Math.max(doc.lastAutoTable.finalY,y+rows.length*16)+16;
  doc.setFontSize(9);doc.setFont("helvetica","bold");doc.text(doc.splitTextToSize(words(i.total),W-80),40,y);y+=16;doc.setFont("helvetica","normal");
- for(const ln of [s.bank?"Bank: "+s.bank:"",s.upi?"UPI: "+s.upi:"",i.notes?"Note: "+i.notes:""].filter(Boolean)){{const L=doc.splitTextToSize(ln,W-80);doc.text(L,40,y);y+=12*L.length}}
+ for(const ln of [i.type==="quote"?pfNote(i):"",s.bank?"Bank: "+s.bank:"",s.upi?"UPI: "+s.upi:"",i.notes?"Note: "+i.notes:""].filter(Boolean)){{const L=doc.splitTextToSize(ln,W-80);doc.text(L,40,y);y+=12*L.length}}
  y+=10;doc.setTextColor(90);doc.setFontSize(8);doc.text(doc.splitTextToSize((s.terms||"")+"  "+(s.footer||""),W-260),40,y);
  doc.setTextColor(40);doc.setFontSize(9);doc.text("For "+(s.name||""),W-40,y,{align:"right"});doc.text("Authorised signatory",W-40,y+40,{align:"right"});
  const _blob=new Blob([doc.output("arraybuffer")],{type:"application/pdf"});if(arguments[1]==="blob")return _blob;await saveFile(i.no.replace(/[\/\\]/g,"-")+".pdf",_blob);
@@ -723,7 +723,7 @@ function thermalHTML(i){
  const s=ST();const L=(a,b)=>`<div style="display:flex;justify-content:space-between"><span>${a}</span><span>${b}</span></div>`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(i.no)}</title><style>@page{size:80mm auto;margin:3mm}body{font:12px/1.35 monospace;width:72mm;margin:0 auto;color:#000}h1{font-size:15px;text-align:center;margin:0}.c{text-align:center}hr{border:0;border-top:1px dashed #000;margin:5px 0}table{width:100%;border-collapse:collapse;font-size:11px}td{vertical-align:top}.r{text-align:right}</style></head><body onload="window.print()">
  <h1>${esc(s.name)}</h1>${s.tagline?`<div class="c" style="font-size:11px">${esc(s.tagline).replace(/\n/g,"<br>")}</div>`:""}<div class="c">${esc(s.address).replace(/\n/g,"<br>")}${s.phone?"<br>Ph: "+esc(s.phone):""}${s.gstin?"<br><b>GSTIN: "+esc(s.gstin)+"</b>":""}${s.fssai?"<br>FSSAI: "+esc(s.fssai):""}</div><hr>
- <div class="c"><b>${i.type==="quote"?"QUOTATION":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL")}</b></div>${L("No: "+esc(i.no),fd(i.date))}${L("To: "+esc(i.party.name),"")}${i.party.gstin?L("<b>GSTIN: "+esc(i.party.gstin)+"</b>",""):""}<hr>
+ <div class="c"><b>${i.type==="quote"?"PROFORMA INVOICE":i.type==="return"?"CREDIT NOTE":(s.gstin?"TAX INVOICE":"BILL")}</b></div>${L("No: "+esc(i.no),fd(i.date))}${L("To: "+esc(i.party.name),"")}${i.party.gstin?L("<b>GSTIN: "+esc(i.party.gstin)+"</b>",""):""}<hr>
  <table>${(i.items||[]).map(it=>`<tr><td colspan="3">${esc(it.name)} ${esc(it.size||"")}${it.batch?" [B:"+esc(it.batch)+"]":""}</td></tr><tr><td>${qf(it.qty)} x ${fmt(it.rate)}${num(it.disc)?" -"+num(it.disc)+"%":""}</td><td>${num(it.gst)}%</td><td class="r">${fmt(it.amt)}</td></tr>`).join("")}</table><hr>
  ${L("Taxable",fmt(i.taxable))}${i.inter?L("IGST",fmt(i.igst)):L("CGST",fmt(i.cgst))+L("SGST",fmt(i.sgst))}${num(i.roundOff)?L("Round off",fmt(i.roundOff)):""}<hr>
  <div style="font-size:15px;font-weight:bold">${L("TOTAL","Rs. "+fmt(i.total))}</div>${i.type!=="quote"?L((i.type==="return"?"Refunded":"Paid")+" ("+esc(i.mode||"")+")",fmt(i.paid)):""}${i.type==="sale"&&invDue(i)>0?L("Balance",fmt(invDue(i))):""}<hr>
@@ -740,7 +740,7 @@ function vInvoices(){
  const tot=r2(L.filter(i=>i.status!=="cancelled"&&i.type!=="quote").reduce((a,i)=>a+sgn(i)*num(i.total),0));
  return `<div class="top"><h1>Bills</h1><div class="acts"><button class="btn" data-a="xlinv">Export to Excel</button><button class="btn p" data-go="bill">+ New bill</button></div></div>
  <div class="filters"><label class="f">Search<input data-ff="inv.q" value="${esc(f.q)}" placeholder="Bill no, customer, phone, item"></label>
- <label class="f">Show<select data-ff="inv.type">${[["all","All"],["sale","Sales bills"],["due","Unpaid / due"],["quote","Quotations"],["return","Returns"],["cancelled","Cancelled"]].map(o=>`<option value="${o[0]}" ${f.type===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label>${rangeCtl(f,"inv")}</div>
+ <label class="f">Show<select data-ff="inv.type">${[["all","All"],["sale","Sales bills"],["due","Unpaid / due"],["quote","Proformas"],["return","Returns"],["cancelled","Cancelled"]].map(o=>`<option value="${o[0]}" ${f.type===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label>${rangeCtl(f,"inv")}</div>
  <div class="card">${L.length?`<div class="muted small" style="margin-bottom:6px">${L.length} documents · net sales ${inr(tot)}</div><div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Customer</th><th class="r">Amount</th><th class="r">Paid</th><th>Mode</th><th>By</th><th>Status</th>${can("editbill")?"<th></th>":""}</tr></thead><tbody>
  ${L.slice(0,500).map(i=>`<tr class="click" data-a="openinv" data-id="${esc(i.id)}"><td><b>${esc(i.no)}</b></td><td>${fd(i.date)}</td><td>${esc(i.party&&i.party.name)}</td><td class="r">${inr(i.total)}</td><td class="r">${i.type==="quote"?"":inr(num(i.paid)+num(S.alloc[i.id]))}</td><td>${esc(i.mode||"")}</td><td>${esc(nameOf(i.createdBy))}</td><td>${statusTag(i)}</td>${can("editbill")?`<td class="r" style="white-space:nowrap"><button class="btn s d" data-a="delinv" data-id="${esc(i.id)}">Delete</button></td>`:""}</tr>`).join("")}</tbody></table></div>${L.length>500?`<div class="muted small">Showing the latest 500. Narrow the period to see more.</div>`:""}`:`<div class="empty">No bills in this period.</div>`}</div>`;
 }
@@ -1125,7 +1125,7 @@ const A={
  delexp:async b=>{if(!(await ask("Remove this expense?","Remove")))return;try{await S.db.doc("expenses/"+b.dataset.id).update({status:"cancelled",cancelledBy:S.uid});toast("Removed")}catch(e){toast("Couldn't remove","bad")}},
  pdf:b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id);i&&pdfInvoice(i)},
  thermal:b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id);if(i)saveFile(i.no.replace(/[\/\\]/g,"-")+"-80mm.html",thermalHTML(i)).then(ok=>ok&&toast("Open the file to print on your thermal printer"))},
- convert:b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id);closeModal();newBill("sale",i);S.bill.ref="";S.bill.notes="From quotation "+i.no;go("bill")},
+ convert:b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id);closeModal();newBill("sale",i);S.bill.ref="";S.bill.notes="From proforma "+i.no;go("bill")},
  mkreturn:b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id);closeModal();newBill("return",i);S.bill.paid="";go("bill")},
  cancelinv:async b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id);if(!(await ask(`Cancel ${i.no}? Its stock goes back and it's removed from sales. The number stays used, as GST rules expect.`,"Cancel bill")))return;try{await S.db.doc("invoices/"+i.id).update({status:"cancelled",cancelledBy:S.uid||"",cancelledAt:Date.now()});toast(i.no+" cancelled")}catch(e){toast("Couldn't cancel","bad")}},
  tab:b=>{S.f[b.dataset.k].tab=b.dataset.v;render()},
@@ -1674,7 +1674,7 @@ function coStock(){
 }
 /* wrap the database so every new record is stamped with its company */
 function coWrapDb(db){
- const stamp=(c,v)=>{if(TXC.includes(c)&&v&&!v.coId)v={...v,coId:curCo()};if(c==="invoices"&&v&&!v.seller){const p=S.coCtx;S.coCtx=v.coId||curCo();const t=ST();S.coCtx=p;v={...v,seller:Object.fromEntries(IDKEYS.map(k=>[k,t[k]??""]))}}if(c==="invoices"&&S._extra){v={...v,...S._extra}}return v};
+ const stamp=(c,v)=>{if(TXC.includes(c)&&v&&!v.coId)v={...v,coId:curCo()};if(c==="invoices"&&v&&v.type==="quote"&&!v.validTill)v={...v,validTill:addDays(v.date,Math.max(1,num(S.set.propValid||2)))};if(c==="invoices"&&v&&!v.seller){const p=S.coCtx;S.coCtx=v.coId||curCo();const t=ST();S.coCtx=p;v={...v,seller:Object.fromEntries(IDKEYS.map(k=>[k,t[k]??""]))}}if(c==="invoices"&&S._extra){v={...v,...S._extra}}return v};
  const wrapDoc=(c,d,id)=>({...d,id,onSnapshot:(...a)=>d.onSnapshot(...a),get:(...a)=>d.get(...a),update:(...a)=>d.update(...a),delete:(...a)=>d.delete(...a),acquire:(...a)=>d.acquire(...a),
   set:async v=>{v=stamp(c,v);const r=await d.set(v);(S._created||(S._created=[])).push({c,id,v});return r}});
  return{...db,doc:p=>{const [c,id]=p.split("/");return wrapDoc(c,db.doc(p),id)},collection:c=>{const col=db.collection(c);return{...col,onSnapshot:(...a)=>col.onSnapshot(...a),doc:()=>{const d=col.doc();const id=d.id||(d.path||"").split("/").pop()||"";return wrapDoc(c,d,id)}}}};
@@ -1843,10 +1843,10 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
 {const chooser=msg=>`<div class="top"><h1>${msg[0]}</h1></div><div class="card" style="max-width:640px"><p style="margin-top:0">${msg[1]}</p><div style="display:grid;gap:8px">${cos().map(c=>`<button class="btn" style="justify-content:flex-start;min-height:52px" data-a="setco" data-v="${esc(c.id)}"><b>${esc(c.name)}</b>&nbsp;<span class="muted small">${esc(c.gstin||"")}</span></button>`).join("")}</div></div>`;
  const _vg=vGst;vGst=()=>multi()&&S.co==="all"?chooser(["GST &amp; filing","GST is filed separately for each GSTIN. Pick the company:"]):_vg();
  const _va=vAcc;vAcc=()=>(multi()&&S.co==="all"?`<div class="banner info">Showing all companies added together. For each company's own books, P&amp;L, balance sheet and trial balance, pick it at the top-left.</div>`:"")+_va();
- const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Switch company at the top-left to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
+ const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Use the company buttons above to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="2.13.3";
+const APP_VERSION="3.1.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -1949,7 +1949,7 @@ window.addEventListener("online",()=>{netBadge();toast("Back online")});window.a
 
 /* ---- v2.6.1: backup & restore that works everywhere, accepts several file formats ---- */
 const BAD_KEY=k=>k==="__proto__"||k==="constructor"||k==="prototype";
-const BK_COLS=["products","parties","invoices","purchases","adjustments","payments","expenses","entries","ledgers","gstfilings","staff"];
+const BK_COLS=["products","parties","invoices","purchases","adjustments","payments","expenses","entries","ledgers","gstfilings","daylog","staff"];
 const BK_ALIAS={customers:"parties",suppliers:"parties",party:"parties",items:"products",product:"products",stock:"products",bills:"invoices",sales:"invoices",invoice:"invoices",purchase:"purchases",payment:"payments",receipts:"payments",expense:"expenses"};
 function fullBackup(){const o={_app:"essence-billing",_version:APP_VERSION,_at:new Date().toISOString(),settings:{main:S.set}};
  for(const c of BK_COLS){const L=(TXC.includes(c)?S.raw[c]:S.d[c])||[];o[c]={};for(const x of L){const {id,...rest}=x;o[c][id]=rest}}return o}
@@ -2105,7 +2105,7 @@ document.addEventListener("change",e=>{if(e.target.id!=="pimpfile")return;const 
 /* ---- v2.10: automatic backup into a folder (e.g. Google Drive for desktop) ---- */
 const AB={handle:null,perm:"none",last:0,busy:false};
 const ABKEY="essence_lastbackup";try{AB.last=num(localStorage.getItem(ABKEY))}catch(e){}
-const abSupported=()=>!!window.showDirectoryPicker&&S.offline;
+const abSupported=()=>!!window.showDirectoryPicker&&S.offline&&!/\/beta\//.test(location.pathname);
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("essence_fs",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function idbGet(k){const d=await idb();return new Promise(r=>{const q=d.transaction("h").objectStore("h").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}
 async function idbSet(k,v){const d=await idb();return new Promise(r=>{const t=d.transaction("h","readwrite");t.objectStore("h").put(v,k);t.oncomplete=()=>r();t.onerror=()=>r()})}
@@ -2220,8 +2220,8 @@ Object.assign(A,{
 const ckey=(k,fy)=>k+"_"+(curCo()==="main"?"":curCo()+"_")+fy.replace("-","_");
 function gstFiledFor(ds){if(!ds)return"";const d=new Date(ds+"T00:00:00");const fs=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;const P=periodsOfFY(fs).find(p=>inR(ds,p.r));if(!P)return"";const f=qrmp()?"GSTR-1 (quarterly)":"GSTR-1";return fileDoc(P.k,f).status==="Filed"?P.l:""}
 function gstFiledThisFY(){const f=qrmp()?"GSTR-1 (quarterly)":"GSTR-1";return periodsOfFY(curFYStart()).some(P=>fileDoc(P.k,f).status==="Filed")}
-const NUMK=[["sale","Sales bills"],["quote","Quotations"],["return","Credit notes"],["purchase","Purchases"]];
-const numPre=k=>k==="quote"?"QT":k==="return"?"CN":k==="purchase"?"PUR":(ST().prefix||"INV");
+const NUMK=[["sale","Sales bills"],["quote","Proformas"],["return","Credit notes"],["purchase","Purchases"]];
+const numPre=k=>k==="quote"?"PI":k==="return"?"CN":k==="purchase"?"PUR":(ST().prefix||"INV");
 function numInfo(k,fy){const arr=k==="purchase"?S.d.purchases:S.d.invoices.filter(i=>i.type===k);const L=arr.filter(i=>i.fy===fy);const hi=L.reduce((m,i)=>Math.max(m,num(i.seq)),0);const c=num((S.ctr||{})[ckey(k,fy)]);return{hi,c,next:Math.max(hi,c)+1,count:L.length}}
 function numCard(){const fy=fyOf(today());return `<div class="card"><h2>Reset bill numbers — FY ${fy}${multi()?" · "+esc(coName(curCo())):""}</h2><p class="small muted" style="margin-top:0">Choose the number the next document will get. It can't be lower than a number already used by a saved bill, so duplicates can't happen. Numbers restart at 0001 every 1 April on their own.</p>
  <div class="scroll"><table><thead><tr><th>Series</th><th>Last saved</th><th>Next number now</th><th>Set next number to</th><th></th></tr></thead><tbody>${NUMK.map(([k,l])=>{const x=numInfo(k,fy);const pre=numPre(k)+"/"+fy+"/";return `<tr><td><b>${l}</b><br><small class="muted">${x.count} this year</small></td><td>${x.hi?esc(pre+pad(x.hi,4)):"—"}</td><td><b>${esc(pre+pad(x.next,4))}</b></td><td><input type="number" min="${x.hi+1}" step="1" id="nx_${k}" value="${x.hi+1}" style="max-width:120px"></td><td class="r"><button class="btn s ${x.next!==x.hi+1?"p":""}" data-a="setnum" data-v="${k}">Set</button></td></tr>`}).join("")}</tbody></table></div>
@@ -2254,7 +2254,7 @@ const GSKEY="essence_gsbackup";
 const gsAll=()=>{try{return JSON.parse(localStorage.getItem(GSKEY)||"{}")||{}}catch(e){return{}}};
 const gsGet=co=>gsAll()[co]||{};
 const gsPut=(co,v)=>{const a=gsAll();a[co]={...(a[co]||{}),...v};try{localStorage.setItem(GSKEY,JSON.stringify(a))}catch(e){}};
-const gsOk=co=>{const c=gsGet(co);return !!(c.url&&c.secret&&c.verified)};
+const gsOk=co=>{const c=gsGet(co);return !!(c.url&&c.secret&&c.verified)&&!/\/beta\//.test(location.pathname)};
 const GS_URL=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 const GSB={busy:{},err:{}};
 function gsSecret(co){let c=gsGet(co);if(!c.secret){c={secret:Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>x.toString(16).padStart(2,"0")).join("")};gsPut(co,c)}return gsGet(co).secret}
@@ -2324,6 +2324,393 @@ async function waShare(i){
  modal("Send on WhatsApp",`<p style="margin-top:0">The PDF <b>${esc(name)}</b> is saved in your <b>Downloads</b>.</p><ol class="small" style="padding-left:18px;line-height:1.8;margin:0"><li>Click <b>Open WhatsApp</b>${ph?" (opens this customer's chat)":""}.</li><li>Click 📎 <b>Attach → Document</b> and choose <b>${esc(name)}</b> from Downloads. Or drag the file into the chat.</li></ol>`,
   `<button class="btn" data-mclose>Close</button><a class="btn g" href="${ph?"https://wa.me/"+ph:"https://web.whatsapp.com/"}" target="_blank" rel="noopener">Open WhatsApp</a>`,{nofocus:true})}
 A.wapdf=b=>{const i=S.d.invoices.find(x=>x.id===b.dataset.id)||(S.raw.invoices||[]).find(x=>x.id===b.dataset.id);if(i)waShare(i)};
+
+/* ================= v3.0: one workspace for both companies, automatic company sorting ================= */
+const BETA=/\/beta\//.test(location.pathname);
+/* shared lists: one customer list, one product list (stock is still kept per company) */
+for(const c of ["products","parties"]){const k=TXC.indexOf(c);if(k>=0)TXC.splice(k,1)}
+const UNI=()=>multi();
+const PRIM=()=>cos()[0].id;
+const STRICT=["acc","gst","setup","money"],ALLOK=["insights","reports"];
+const isBook=v=>STRICT.includes(v)||ALLOK.includes(v);
+S.bookCo=null;S._coChosen=true;
+function wantCo(v){if(!UNI())return cos()[0].id;if(STRICT.includes(v)){if(!S.bookCo||S.bookCo==="all"||!coById(S.bookCo))S.bookCo=PRIM();return S.bookCo}if(ALLOK.includes(v))return S.bookCo&&(S.bookCo==="all"||coById(S.bookCo))?S.bookCo:"all";return "all"}
+const coTag=id=>`<span class="tag" style="background:${coColor(id)};color:#fff">${esc(coShort(id))}</span>`;
+
+/* ---- per-company money allocation (a payment only ever settles bills of its own company) ---- */
+fifoAlloc=function(){
+ const pool={},K=(p,c)=>p+"|"+c;const live=new Set(S.d.invoices.filter(i=>i.status!=="cancelled").map(i=>i.id));
+ for(const y of S.d.payments){if(y.status==="cancelled"||(y.invoiceId&&live.has(y.invoiceId))||y.dir!=="in"||!y.partyId)continue;const pt=party(y.partyId);if(pt&&pt.type==="supplier")continue;const k=K(y.partyId,coOf(y));pool[k]=(pool[k]||0)+num(y.amount)}
+ for(const i of S.d.invoices)if(i.type==="return"&&i.status!=="cancelled"&&i.partyId){const k=K(i.partyId,coOf(i));pool[k]=(pool[k]||0)+num(i.total)-num(i.paid)}
+ for(const p of S.d.parties){const k=K(p.id,p.openCo||PRIM());if(pool[k]&&opn(p)>0)pool[k]=Math.max(0,pool[k]-opn(p))}
+ const inv=S.d.invoices.filter(i=>i.type==="sale"&&i.status!=="cancelled"&&i.partyId).sort((a,b)=>a.date.localeCompare(b.date)||num(a.seq)-num(b.seq));
+ for(const i of inv){const k=K(i.partyId,coOf(i));const p=pool[k]||0;if(p<=0.009)continue;const d=r2(num(i.total)-num(i.paid)-num(S.alloc[i.id]));if(d<=0)continue;const u=Math.min(d,p);S.alloc[i.id]=r2(num(S.alloc[i.id])+u);pool[k]=r2(p-u)}
+ S.adv={};for(const k in pool)if(pool[k]>0.009){const pid=k.split("|")[0];S.adv[pid]=r2((S.adv[pid]||0)+pool[k])}
+};
+supplierBills=function(){
+ const pool={},K=(p,c)=>p+"|"+c;for(const y of S.d.payments){if(y.status==="cancelled"||y.dir!=="out"||!y.partyId)continue;const k=K(y.partyId,coOf(y));pool[k]=(pool[k]||0)+num(y.amount)}
+ for(const p of S.d.parties){const k=K(p.id,p.openCo||PRIM());if(pool[k]&&opn(p)>0)pool[k]=Math.max(0,pool[k]-opn(p))}
+ return S.d.purchases.filter(p=>p.status!=="cancelled").sort((a,b)=>a.date.localeCompare(b.date)).map(p=>{let d=r2(num(p.total)-num(p.paid));const k=K(p.partyId,coOf(p));const pl=pool[k]||0;const u=Math.min(Math.max(d,0),pl);pool[k]=r2(pl-u);d=r2(d-u);return{...p,due:d,...ageOf(p)}});
+};
+
+/* ---- sidebar: no company switch needed; book pages get company tabs ---- */
+coSwitch=function(){if(S.status!=="ok"||!S.admin)return"";return `<div style="padding:0 4px"><button class="btn s" style="width:100%" data-a="comanage">⚙ Companies${multi()?" ("+cos().length+")":""}</button></div>`};
+function bookTabs(){if(!UNI()||!isBook(S.view))return"";const L=cos().map(c=>[c.id,c.name]);if(ALLOK.includes(S.view))L.unshift(["all","Both companies"]);
+ return `<div class="cotabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 16px">${L.map(([id,n])=>`<button class="btn ${S.co===id?"":"s"}" data-a="bookco" data-v="${esc(id)}" style="${S.co===id?`background:${id==="all"?"var(--ink)":coColor(id)};border-color:transparent;color:#fff`:""}">${S.co===id?"● ":""}${esc(n)}</button>`).join("")}<span class="small muted" style="align-self:center">${STRICT.includes(S.view)?"Books, GST and settings are kept separately for each company.":""}</span></div>`}
+A.bookco=b=>{S.bookCo=b.dataset.v;S.f.gst.p="";render()};
+
+/* ---- the page always runs with the right company context ---- */
+{const _rU=render;render=function(...a){
+ if(S.status==="ok"&&multi()){const w=wantCo(S.view);if(S.co!==w){S.co=w;refilter();compute()}}
+ _rU.apply(this,a);
+ if(S.status==="ok"&&multi()){const m=$("#main");const strip=m.firstElementChild;if(strip&&/Separate books · switch at top-left/.test(strip.textContent))strip.remove();const t=bookTabs();if(t)m.insertAdjacentHTML("afterbegin",t);decorate()}
+}}
+
+/* ---- company badges, per-company stock and transfer buttons on lists ---- */
+function decorate(){
+ const v=S.view;if(!multi())return;
+ if(v==="invoices"||v==="dash")for(const tr of document.querySelectorAll('#main tr[data-a="openinv"]')){const i=(S.raw.invoices||[]).find(x=>x.id===tr.dataset.id);const td=tr.querySelector("td");if(i&&td&&!td.querySelector(".cob"))td.insertAdjacentHTML("afterbegin",`<span class="cob">${coTag(coOf(i))} </span>`)}
+ if(v==="purchases")for(const tr of document.querySelectorAll('#main tr[data-a="openpur"]')){const p=(S.raw.purchases||[]).find(x=>x.id===tr.dataset.id);const td=tr.querySelector("td");if(p&&td&&!td.querySelector(".cob"))td.insertAdjacentHTML("afterbegin",`<span class="cob">${coTag(coOf(p))} </span>`)}
+ if(v==="stock"&&S.f.prod.tab==="items"){const st=coStock();for(const tr of document.querySelectorAll("#main tbody tr")){const b=tr.querySelector("[data-id]");const td=tr.querySelector("td");if(!b||!td||td.querySelector(".cos"))continue;const pid=b.dataset.id;if(!prod(pid))continue;
+  td.insertAdjacentHTML("beforeend",`<div class="cos small" style="margin-top:3px">${cos().map(c=>{const q=num((st[c.id]||{})[pid]);return `<span style="color:${q<0?"var(--bad)":"var(--mut)"};margin-right:10px"><b style="color:${coColor(c.id)}">${esc(coShort(c.id))}</b> ${qf(q)}</span>`}).join("")}${S.admin||can("stockAdj")?`<button class="btn s" data-a="xfer" data-id="${esc(pid)}" style="min-height:24px;padding:0 8px;font-size:12px">⇄ Transfer</button>`:""}</div>`)}}
+}
+
+/* ---- billing: company card (like choosing a bank account) ---- */
+const lastCoKey="essence_lastco";
+function billCo(){const b=S.bill;if(!b.coId||!coById(b.coId)){let l="";try{l=localStorage.getItem(lastCoKey)||""}catch(e){}b.coId=coById(l)?l:PRIM()}return b.coId}
+billCoBar=function(){if(!multi()||!S.bill)return"";const cur=billCo();
+ return `<div style="margin-bottom:14px"><div class="small muted" style="font-weight:600;margin-bottom:6px">Billing company</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">${cos().map(c=>{const on=c.id===cur;return `<button class="card" data-a="billco" data-v="${esc(c.id)}" style="cursor:pointer;text-align:left;padding:12px 14px;font:inherit;color:inherit;border:2px solid ${on?coColor(c.id):"var(--line)"};background:${on?`color-mix(in srgb, ${coColor(c.id)} 8%, white)`:"var(--card)"}"><div style="display:flex;gap:10px;align-items:center"><span style="width:34px;height:34px;border-radius:9px;background:${coColor(c.id)};color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none">${esc(coShort(c.id).slice(0,3))}</span><span style="flex:1;min-width:0"><b style="display:block">${esc(c.name)}</b><small class="muted">${esc(c.gstin||"GSTIN not set")}${c.fssai?" · FSSAI "+esc(c.fssai):""}</small></span>${on?`<span style="color:${coColor(c.id)};font-size:20px">✓</span>`:""}</span></div></button>`}).join("")}</div></div>`};
+A.billco=b=>{S.bill.coId=b.dataset.v;try{localStorage.setItem(lastCoKey,b.dataset.v)}catch(e){}render(true)};
+billInter=function(){const p=S.coCtx;S.coCtx=S.bill&&S.bill.coId||null;try{return isInter(party(S.bill.partyId))}finally{S.coCtx=p}};
+decorateCart=function(){
+ if(!multi()||!S.bill)return;const b=S.bill;const co=billCo();const st=coStock();const need={};for(const l of b.lines)need[l.pid]=(need[l.pid]||0)+num(l.qty);
+ for(const tr of document.querySelectorAll("#cart tr[data-k]")){const l=b.lines.find(x=>x.k===tr.dataset.k);const nm=tr.querySelector("td.nm");if(!l||!nm||nm.querySelector(".cochip"))continue;
+  const have=num((st[co]||{})[l.pid]);const other=cos().find(c=>c.id!==co&&num((st[c.id]||{})[l.pid])>=num(l.qty));const short=b.type==="sale"&&have<need[l.pid]-1e-9;
+  nm.insertAdjacentHTML("beforeend",`<div class="cochip small" style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${cos().map(c=>`<span style="white-space:nowrap"><b style="color:${coColor(c.id)}">${esc(coShort(c.id))}</b> ${qf(num((st[c.id]||{})[l.pid]))}</span>`).join("")}${short?`<span class="tag w">⚠ Not enough in ${esc(coShort(co))}${other?" · "+esc(coShort(other.id))+" has it":""}</span>`:""}</div>`)}
+};
+/* save: split / override / back when items are in the other company's stock */
+function chooseSplit(mm,co){return new Promise(res=>{const fix=mm.filter(m=>m.other);
+ modal("Some items are in the other company's stock",`<p style="margin-top:0">Billing company: <b>${esc(coName(co))}</b>. These items don't have enough stock there:</p>
+ <div class="list">${mm.map(m=>`<div class="li"><span><b>${esc(m.l.name)} ${esc(m.l.size||"")}</b> × ${qf(m.l.qty)}<br><small class="muted">${esc(coShort(co))} has ${qf(m.have)}${m.other?` · <b>${esc(coName(m.other))}</b> has enough`:" · no company has enough"}</small></span>${m.other?coTag(m.other):""}</div>`).join("")}</div>`,
+ `<button class="btn" id="spBack">← Go back</button><button class="btn o" id="spOver">Bill all under ${esc(coShort(co))} anyway</button>${fix.length?`<button class="btn g" id="spSplit">Split into separate bills (recommended)</button>`:""}`,{nofocus:true,wide:true});
+ modalClose=()=>res(null);$("#spBack").onclick=()=>{modalClose=null;closeModal();res(null)};$("#spOver").onclick=()=>{modalClose=null;closeModal();res("over")};const s=$("#spSplit");if(s)s.onclick=()=>{modalClose=null;closeModal();res("split")}})}
+function choosePaySplit(groups,tot,paid){return new Promise(res=>{let left=paid;const pre=groups.map(([co])=>{const v=Math.min(left,tot[co]);left=r2(left-v);return r2(v)});
+ modal("Amount received now",`<p style="margin-top:0">The customer paid <b>${inr(paid)}</b> now. How much goes to each bill?</p><div class="form">${groups.map(([co],k)=>`<label class="f">${esc(coName(co))} bill (${inr(tot[co])})<input type="number" step="0.01" min="0" max="${tot[co]}" id="ps_${k}" value="${pre[k]}"></label>`).join("")}</div><p class="small muted">Later payments can be recorded against each bill number in Receive payment.</p>`,
+ `<button class="btn" data-mclose>Go back</button><button class="btn g" id="psOk">Continue</button>`,{nofocus:true});modalClose=()=>res(null);
+ $("#psOk").onclick=()=>{const v=groups.map((g,k)=>r2(num($("#ps_"+k).value)));if(v.some((x,k)=>x<0||x>tot[groups[k][0]]+0.009)){toast("An amount is more than that bill's total.","bad");return}if(Math.abs(v.reduce((a,b)=>a+b,0)-paid)>0.01){toast("The amounts must add up to "+inr(paid)+".","bad");return}modalClose=null;closeModal();res(v)}})}
+saveBillMulti=async function(view,orig){
+ const b=S.bill;if(!b||S.saving)return;
+ if(!multi()){return orig(view)}
+ const co=billCo();const B={...b,lines:b.lines.slice()};const lines=B.lines.filter(l=>num(l.qty)>0);
+ if(B.type!=="sale"||!lines.length){S.coCtx=co;S._created=[];try{const r=await orig(false);const c=(S._created||[]).find(x=>x.c==="invoices");if(S.bill)S.bill.coId=co;if(c)billsReady([{...c.v,id:c.id}]);return r}finally{S.coCtx=null;S._created=[]}}
+ if(!B.partyId){const tt=calcDoc(lines,false,ST().roundOff!==false).total;const pd=B.mode==="Credit"?0:(B.paid===""?tt:num(B.paid));if(pd<tt-0.009){toast("Counter sales must be fully paid. Pick or add the customer to give credit.","bad");return}}
+ const mm=mismatches(lines,()=>co);let groups=[[co,lines]],flag=[];
+ if(mm.length){const ch=await chooseSplit(mm,co);if(!ch)return;
+  if(ch==="split"){const mv=new Map(mm.filter(m=>m.other).map(m=>[m.l.k,m.other]));const G={};for(const l of lines){const c=mv.get(l.k)||co;(G[c]||(G[c]=[])).push(l)}groups=[co,...cos().map(c=>c.id).filter(x=>x!==co)].filter(c=>G[c]).map(c=>[c,G[c]])}
+  else flag=mm.map(m=>({pid:m.l.pid,name:m.l.name+(m.l.size?" "+m.l.size:""),qty:num(m.l.qty),other:m.other||"",have:m.have}))}
+ /* money received now */
+ const tot={};for(const [c,g] of groups){S.coCtx=c;tot[c]=calcDoc(g,isInter(party(B.partyId)),ST().roundOff!==false).total;S.coCtx=null}
+ const grand=r2(Object.values(tot).reduce((a,x)=>a+x,0));let pays=groups.map(([c])=>B.mode==="Credit"?0:tot[c]);
+ if(B.mode!=="Credit"&&B.paid!==""&&num(B.paid)<grand-0.009){if(groups.length>1){const v=await choosePaySplit(groups,tot,num(B.paid));if(!v)return;pays=v}else pays=[num(B.paid)]}
+ const created=[];S._forceNeg=true;
+ try{for(let k=0;k<groups.length;k++){const [c,g]=groups[k];
+  S.bill={...B,lines:g,paid:String(r2(pays[k])),mode:pays[k]>0?B.mode:"Credit",coId:c};S.coCtx=c;S._created=[];
+  S._extra=flag.length&&c===co?{coCheck:flag,coCheckDone:false,override:true}:(groups.length>1?{group:B.k||(B.k=Date.now().toString(36))}:null);
+  if(B.fromQ)S._extra={...(S._extra||{}),fromProforma:B.fromQ};
+  await orig(false);const cr=(S._created||[]).find(x=>x.c==="invoices");if(!cr)break;/* a check stopped this bill */created.push({...cr.v,id:cr.id})}}
+ finally{S._forceNeg=false;S.coCtx=null;S._extra=null;S._created=[]}
+ if(!created.length){S.bill=B;render();return}
+ if(created.length<groups.length){/* keep the unsaved lines on screen */const done=new Set(created.map(coOf));S.bill={...B,lines:B.lines.filter(l=>!groups.some(([c,g])=>done.has(c)&&g.includes(l)))};render();toast("Some bills were saved; fix the rest and save again.","bad")}
+ else{S.bill.coId=co}
+ if(B.fromQ){try{await S.db.doc("invoices/"+B.fromQ).update({convertedTo:created.map(x=>x.no).join(", "),convertedAt:Date.now()})}catch(e){}}
+ if(flag.length)toast(`Saved. ${flag.length} item(s) added to "Stock to fix" on the dashboard.`);
+ billsReady(created);
+};
+
+/* ---- proforma invoice (replaces quotation) ---- */
+const propValid=()=>Math.max(1,num(S.set.propValid||2));
+function pfNote(i){const till=i.validTill||addDays(i.date,propValid());return `Prices are based on today's rates (${fd(i.date)}) and may change. Valid till ${fd(till)}. This is not a tax invoice; a GST tax invoice will be issued when goods are supplied.`}
+{const _ih=invoiceHTML;invoiceHTML=function(i,...a){let h=_ih(i,...a);if(i&&i.type==="quote"){h=h.replace(/PROFORMA INVOICE<\/b>/,'PROFORMA INVOICE</b><div style="font-weight:800;color:#bb1f2a;font-size:12px">NOT A TAX INVOICE</div>').replace('<div style="margin-bottom:10px"><div style="color:#666">Bill to</div>',`<div style="border:1.5px dashed #b8205a;border-radius:6px;padding:8px 10px;margin-bottom:10px;font-weight:600;font-size:12px">${esc(pfNote(i))}</div><div style="margin-bottom:10px"><div style="color:#666">Bill to</div>`)}return h}}
+statusTag=(function(o){return function(i){if(i.type==="quote"&&i.status!=="cancelled"){if(i.convertedTo)return`<span class="tag ok">Converted → ${esc(i.convertedTo)}</span>`;const till=i.validTill||addDays(i.date,propValid());return till<today()?`<span class="tag">Proforma · expired</span>`:`<span class="tag a">Proforma · valid till ${fd(till)}</span>`}return o(i)}})(statusTag);
+A.convert=b=>{const i=(S.raw.invoices||S.d.invoices).find(x=>x.id===b.dataset.id);if(!i)return;closeModal();newBill("sale",i);S.bill.ref="";S.bill.notes="";S.bill.fromQ=i.id;S.bill.coId=coOf(i);
+ /* show any price changes since the proforma */const ch=S.bill.lines.map(l=>{const p=prod(l.pid);const now=p?num(S.bill.list==="wholesale"&&p.wprice?p.wprice:p.price):num(l.rate);return now&&Math.abs(now-num(l.rate))>0.009?`${l.name}: ${inr(l.rate)} → today ${inr(now)}`:""}).filter(Boolean);
+ go("bill");if(ch.length)toast("Prices in the proforma are kept. Today's prices differ for: "+ch.join("; "))};
+
+/* ---- bills ready: print with copies, PDF, WhatsApp, email ---- */
+const COPYL=["ORIGINAL FOR RECIPIENT","DUPLICATE FOR TRANSPORTER","TRIPLICATE FOR SUPPLIER"];
+function billsReady(list){if(!list||!list.length)return;S._ready=list.map(x=>x.id);
+ modal(list.length>1?`${list.length} bills ready`:"Bill ready",`${list.length>1?`<p style="margin-top:0">The items were split by company. One bill per company, same customer:</p>`:""}
+ <div class="list">${list.map((i,k)=>`<div class="li" style="flex-wrap:wrap"><span>${list.length>1?`<b>Bill ${k+1}</b> · `:""}${coTag(coOf(i))} <b>${esc(i.no)}</b><br><small class="muted">${esc(coName(coOf(i)))} · ${(i.items||[]).length} items · ${esc(i.party&&i.party.name||"")}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b style="margin-right:6px">${inr(i.total)}</b><button class="btn s i" data-a="openinv" data-id="${esc(i.id)}">View</button><button class="btn s" data-a="prt" data-id="${esc(i.id)}">🖨 Print</button><button class="btn s i" data-a="pdf" data-id="${esc(i.id)}">PDF</button><button class="btn s g" data-a="wapdf" data-id="${esc(i.id)}">WhatsApp</button></span></div>`).join("")}</div>
+ <div class="form" style="margin-top:12px"><label class="f">Copies to print<select id="prcopies"><option value="1">1 · Original</option><option value="2">2 · Original + Duplicate</option><option value="3">3 · Original + Duplicate + Triplicate</option></select></label></div>`,
+ `<button class="btn" data-mclose>Done</button>${list.length>1?`<button class="btn" data-a="prtall">🖨 Print all</button><button class="btn g" data-a="waall">Send all on WhatsApp</button>`:""}<button class="btn i" data-a="mailbills">✉ Email</button>`,{wide:true,nofocus:true})}
+function invById(id){return (S.raw.invoices||[]).find(x=>x.id===id)||S.d.invoices.find(x=>x.id===id)}
+function printBills(list,copies){copies=Math.max(1,Math.min(3,num(copies)||1));
+ const css=[...document.querySelectorAll("style")].map(s=>s.textContent).join("\n");
+ const pages=list.flatMap(i=>Array.from({length:i.type==="sale"?copies:1},(_,c)=>{let h=invoiceHTML(i);if(i.type==="sale")h=h.replace(/(TAX INVOICE|BILL OF SUPPLY)<\/b>/,`$1</b><div style="font-size:10px;font-weight:700;color:#000;letter-spacing:.04em">${COPYL[c]}</div>`);return `<div class="pg">${h}</div>`}));
+ const doc=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}\nbody{background:#fff;margin:0}.pg{page-break-after:always;padding:6mm}.pg:last-child{page-break-after:auto}.paper{border:0}@page{size:A4;margin:8mm}</style></head><body>${pages.join("")}</body></html>`;
+ let f=document.getElementById("prfr");if(f)f.remove();f=document.createElement("iframe");f.id="prfr";f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";document.body.appendChild(f);
+ f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast("Printing isn't available here. Use PDF instead.","bad")}},150)};f.srcdoc=doc}
+async function shareAll(list){const files=[];for(const i of list){try{const b=await pdfInvoice(i,"blob");if(b)files.push(new File([b],i.no.replace(/[\/\\]/g,"-")+".pdf",{type:"application/pdf"}))}catch(e){}}
+ if(!files.length){toast("Couldn't make the PDFs.","bad");return}
+ const go=async()=>{try{await navigator.share({files});return true}catch(e){return e&&e.name==="AbortError"}};
+ if(navigator.canShare&&navigator.canShare({files})){if(await go())return;modal("Send on WhatsApp",`<p style="margin-top:0">${files.length} PDFs are ready.</p>`,`<button class="btn" data-mclose>Cancel</button><button class="btn g" id="wa2">📄 Share PDFs</button>`,{nofocus:true});$("#wa2").onclick=async()=>{closeModal();await go()};return}
+ for(const f of files)await saveFile(f.name,f);const i=list[0];const ph=(i.party&&i.party.phone||"").replace(/\D/g,"").replace(/^(\d{10})$/,"91$1");
+ modal("Send on WhatsApp",`<p style="margin-top:0">The PDFs are saved in <b>Downloads</b>: ${files.map(f=>esc(f.name)).join(", ")}.</p><p class="small">Open WhatsApp, then 📎 Attach → Document and choose them.</p>`,`<button class="btn" data-mclose>Close</button><a class="btn g" href="${ph?"https://wa.me/"+ph:"https://web.whatsapp.com/"}" target="_blank" rel="noopener">Open WhatsApp</a>`,{nofocus:true})}
+async function mailBills(list){for(const i of list){try{const b=await pdfInvoice(i,"blob");if(b)await saveFile(i.no.replace(/[\/\\]/g,"-")+".pdf",b)}catch(e){}}
+ const p=list[0]&&list[0].party||{};const pt=list[0]&&party(list[0].partyId)||{};const to=pt.email||"";
+ const body=`Dear ${p.name||"Customer"},\n\nPlease find attached ${list.length>1?"our bills":"our bill"} ${list.map(i=>i.no).join(", ")}.\n\nTotal: Rs. ${fmt(list.reduce((a,i)=>a+num(i.total),0))}\n\nThank you.`;
+ modal("Email",`<p style="margin-top:0">The PDF${list.length>1?"s are":" is"} saved in <b>Downloads</b>. Click <b>Open email</b>, then attach ${list.length>1?"them":"it"} (📎) before sending.</p>`,`<button class="btn" data-mclose>Close</button><a class="btn i" href="mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent("Bill "+list.map(i=>i.no).join(", "))}&body=${encodeURIComponent(body)}">Open email</a>`,{nofocus:true})}
+Object.assign(A,{
+ prt:b=>{const i=invById(b.dataset.id);const c=($("#prcopies")||{}).value||(S._copies||1);i&&printBills([i],c)},
+ prtall:()=>{const L=(S._ready||[]).map(invById).filter(Boolean);printBills(L,($("#prcopies")||{}).value||1)},
+ waall:()=>{const L=(S._ready||[]).map(invById).filter(Boolean);shareAll(L)},
+ mailbills:()=>{const L=(S._ready||[]).map(invById).filter(Boolean);mailBills(L)}
+});
+
+/* ---- Today's bills ---- */
+S.f.today={d:""};
+function vToday(){const d=S.f.today.d||today();const L=(S.raw.invoices||S.d.invoices).filter(i=>i.date===d).sort((a,b)=>num(b.createdAt)-num(a.createdAt));
+ const tot=c=>r2(L.filter(i=>i.status!=="cancelled"&&i.type==="sale"&&(!c||coOf(i)===c)).reduce((a,i)=>a+num(i.total),0));
+ return `<div class="top"><div><h1>${d===today()?"Today's bills":"Bills on "+fd(d)}</h1><div class="muted small">${L.length} documents${multi()?" · "+cos().map(c=>esc(coShort(c.id))+" "+inr(tot(c.id))).join(" · "):""} · total ${inr(tot())}</div></div><div class="acts"><label class="f" style="min-width:170px">Date<input type="date" data-ff="today.d" value="${esc(d)}"></label><label class="f" style="min-width:150px">Copies<select id="prcopies"><option value="1">1 copy</option><option value="2">2 copies</option><option value="3">3 copies</option></select></label></div></div>
+ <div class="card">${L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Bill</th><th>Customer</th><th>Type</th><th class="r">Amount</th><th>Status</th><th></th></tr></thead><tbody>${L.map(i=>`<tr><td>${multi()?coTag(coOf(i))+" ":""}<b>${esc(i.no)}</b><br><small class="muted">${i.createdAt?new Date(i.createdAt).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""}</small></td><td>${esc(i.party&&i.party.name||"")}</td><td>${i.type==="quote"?"Proforma":i.type==="return"?"Credit note":"Tax invoice"}</td><td class="r">${inr(i.total)}</td><td>${statusTag(i)}</td><td class="r" style="white-space:nowrap"><button class="btn s i" data-a="openinv" data-id="${esc(i.id)}">View</button> <button class="btn s" data-a="prt" data-id="${esc(i.id)}">🖨</button> <button class="btn s i" data-a="pdf" data-id="${esc(i.id)}">PDF</button> <button class="btn s g" data-a="wapdf" data-id="${esc(i.id)}">WhatsApp</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No bills on this day.</div>`}</div>`}
+
+/* ---- dashboard: company split + "Stock to fix" ---- */
+coSplitCard=function(){if(!multi())return"";const t=today();const m=rangeOf("month");const n=coChecks().length;
+ const rows=cos().map(c=>withCo(c.id,()=>{const td=activeSales([t,t]),ms=activeSales(m);const P=plOf(m);const sum=L=>r2(L.reduce((a,i)=>a+sgn(i)*num(i.total),0));const g=gstTotals(m);return{c,tn:td.length,ts:sum(td),mn:ms.length,msales:sum(ms),np:P.np,gst:r2(g.o.cgst+g.o.sgst+g.o.igst)}}));
+ const tot=k=>r2(rows.reduce((a,r)=>a+r[k],0));
+ const same=new Set(cos().map(c=>(c.prefix||"INV").toUpperCase())).size<cos().length;
+ return `${n?`<div class="card" style="margin-bottom:14px;border:2px solid var(--warn);display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span style="position:relative;font-size:26px">📦<span style="position:absolute;top:-6px;right:-12px;background:var(--bad);color:#fff;border-radius:99px;font-size:12px;font-weight:800;padding:1px 7px">${n}</span></span><div style="flex:1"><b>Stock to fix: ${n} bill${n>1?"s":""}</b><div class="small muted">Billed under one company using the other company's stock. Fix when you're free.</div></div><button class="btn o" data-go="cocheck">Open</button></div>`:""}
+ ${same&&S.admin?`<div class="banner">Both companies use the same bill prefix (${esc((cos()[0].prefix||"INV").toUpperCase())}). Numbers are separate, but different prefixes (e.g. PS and NVR) make bills easier to tell apart.<button class="btn s" data-a="comanage">Set prefixes</button></div>`:""}
+ <div class="card" style="margin-bottom:14px"><h2>Company-wise today &amp; this month</h2><div class="scroll"><table class="stack"><thead><tr><th>Company</th><th class="r">Today</th><th class="r">Today sales</th><th class="r">Month bills</th><th class="r">Month sales</th><th class="r">GST collected</th><th class="r">Profit</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${coTag(r.c.id)} <b>${esc(r.c.name)}</b></td><td class="r">${r.tn}</td><td class="r">${inr(r.ts)}</td><td class="r">${r.mn}</td><td class="r"><b>${inr(r.msales)}</b></td><td class="r">${inr(r.gst)}</td><td class="r" style="${r.np<0?"color:var(--bad)":""}">${inr(r.np)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="r">${tot("tn")}</td><td class="r">${inr(tot("ts"))}</td><td class="r">${tot("mn")}</td><td class="r">${inr(tot("msales"))}</td><td class="r">${inr(tot("gst"))}</td><td class="r">${inr(tot("np"))}</td></tr></tfoot></table></div></div>`};
+
+/* ---- stock to fix (override bills) ---- */
+vCoCheck=function(){const L=coChecks().sort((a,b)=>a.date.localeCompare(b.date));const st=coStock();
+ return `<div class="top"><div><h1>Stock to fix</h1><div class="muted small">Bills made under one company using items from the other company's stock</div></div></div>
+ <div class="banner info">For each item, either record a stock transfer between your companies (this creates the GST bills for the transfer in both companies), or mark it sorted if new stock has arrived.</div>
+ ${L.length?L.map(i=>`<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div>${coTag(coOf(i))} <b>${esc(i.no)}</b> · ${fd(i.date)} · ${esc(i.party&&i.party.name)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s i" data-a="openinv" data-id="${esc(i.id)}">View bill</button><button class="btn s" data-a="ccok" data-id="${esc(i.id)}">Mark as sorted</button></div></div>
+  <div class="list" style="margin-top:8px">${i.coCheck.map((m,n)=>`<div class="li"><span>${esc(m.name)} × ${qf(m.qty)}<br><small class="muted">${esc(coShort(coOf(i)))} stock now ${qf(num((st[coOf(i)]||{})[m.pid]))}${m.other?` · ${esc(coName(m.other))} has ${qf(num((st[m.other]||{})[m.pid]))}`:""}</small></span>${m.done?`<span class="tag ok">Transfer recorded</span>`:m.other?`<button class="btn s o" data-a="cctr" data-id="${esc(i.id)}" data-v="${n}">Transfer ${esc(coShort(m.other))} → ${esc(coShort(coOf(i)))}</button>`:""}</div>`).join("")}</div></div>`).join(""):`<div class="card"><div class="empty">✓ Nothing to fix. Every bill matches its company's stock.</div></div>`}`};
+async function makeTransfer(pid,qty,from,to,date,ref){
+ const p=prod(pid)||{};const cost=num(p.cost);S._created=[];const buyer=await sisterParty(to,"customer");const seller=await sisterParty(from,"supplier");
+ const it={pid,name:p.name||"",size:p.size||"",hsn:p.hsn||"",unit:p.unit||"",batch:"",exp:"",qty:r3(qty),rate:cost,disc:0,gst:num(p.gst),incl:false,cost};
+ S.coCtx=from;const iS=isInter(buyer);const c1=calcLine(it,iS);const n1=await nextNo("sale",date);const s1=ST();
+ await S.db.collection("invoices").doc().set({type:"sale",no:(s1.prefix||"INV")+"/"+fyOf(date)+"/"+pad(n1,4),seq:n1,fy:fyOf(date),date,partyId:buyer.id,party:{name:buyer.name,gstin:buyer.gstin,state:buyer.state,phone:buyer.phone||"",address:buyer.address||""},inter:iS,list:"wholesale",items:[{...it,taxable:c1.taxable,cgst:c1.cgst,sgst:c1.sgst,igst:c1.igst,amt:c1.amt}],taxable:c1.taxable,cgst:c1.cgst,sgst:c1.sgst,igst:c1.igst,disc:0,roundOff:0,total:c1.amt,paid:0,mode:"Credit",notes:"Stock transfer"+(ref?" for "+ref:""),ref:ref||"",status:"active",transfer:true,coId:from,createdBy:S.uid||"",createdAt:Date.now()});
+ S.coCtx=to;const iP=isInter(seller);const c2=calcLine(it,iP);const n2=await nextNo("purchase",date);
+ await S.db.collection("purchases").doc().set({no:"PUR/"+fyOf(date)+"/"+pad(n2,4),seq:n2,fy:fyOf(date),date,billNo:"TR-"+(s1.prefix||"INV")+"/"+fyOf(date)+"/"+pad(n1,4),partyId:seller.id,party:{name:seller.name,gstin:seller.gstin,state:seller.state},inter:iP,items:[{pid,name:it.name,size:it.size,hsn:it.hsn,batch:"",exp:"",qty:it.qty,rate:cost,gst:it.gst,taxable:c2.taxable,cgst:c2.cgst,sgst:c2.sgst,igst:c2.igst,amt:c2.amt}],taxable:c2.taxable,cgst:c2.cgst,sgst:c2.sgst,igst:c2.igst,total:c2.amt,paid:0,mode:"Credit",notes:"Stock transfer"+(ref?" for "+ref:""),status:"active",transfer:true,coId:to,createdBy:S.uid||"",createdAt:Date.now()});
+ S.coCtx=null;
+}
+recordTransfer=async function(inv,n){const m=inv.coCheck[n];const from=m.other,to=coOf(inv);const p=prod(m.pid)||{};
+ if(!(await ask(`Transfer ${m.name} × ${qf(m.qty)} from ${coName(from)} to ${coName(to)} at cost ${inr(p.cost)} each + GST? This creates a sale bill in ${coName(from)} and a purchase in ${coName(to)}, as GST requires between two GSTINs.`,"Record transfer")))return;
+ try{await makeTransfer(m.pid,m.qty,from,to,inv.date,inv.no);const cc=inv.coCheck.map((x,k)=>k===n?{...x,done:true}:x);await S.db.doc("invoices/"+inv.id).update({coCheck:cc,coCheckDone:cc.every(x=>x.done||!x.other)});toast("Transfer recorded in both companies")}catch(e){toast("Couldn't record: "+((e&&(e.code||e.message))||""),"bad")}finally{S.coCtx=null}};
+A.xfer=b=>{const p=prod(b.dataset.id);if(!p)return;const st=coStock();
+ modal("Transfer stock between companies",`<p style="margin-top:0"><b>${esc(pname(p))}</b>: ${cos().map(c=>`${esc(coShort(c.id))} ${qf(num((st[c.id]||{})[p.id]))}`).join(" · ")}</p>
+ <div class="form"><label class="f">From<select id="xf_from">${cos().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></label><label class="f">To<select id="xf_to">${cos().map((c,k)=>`<option value="${esc(c.id)}" ${k===1?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label><label class="f">Quantity<input id="xf_q" type="number" step="any" min="0"></label><label class="f">Date<input id="xf_d" type="date" value="${today()}"></label></div>
+ <p class="small muted">Use this when stock really moves from one company to the other. Because they are two GSTINs, the app makes a sale bill from one and a purchase in the other at cost + GST.<br>If a supplier bill was simply entered under the wrong company, open that purchase and use <b>Move to other company</b> instead.</p>`,
+ `<button class="btn" data-mclose>Cancel</button><button class="btn o" data-a="xfergo" data-id="${esc(p.id)}">Transfer</button>`)};
+A.xfergo=async b=>{const f=$("#xf_from").value,t=$("#xf_to").value,q=num($("#xf_q").value),d=$("#xf_d").value||today();if(f===t){toast("Choose two different companies.","bad");return}if(q<=0){toast("Enter a quantity.","bad");return}
+ const have=num((coStock()[f]||{})[b.dataset.id]);if(q>have+1e-9&&!(await ask(`${coName(f)} has only ${qf(have)}. Transfer anyway (its stock goes below zero)?`,"Transfer anyway")))return;
+ closeModal();try{await makeTransfer(b.dataset.id,q,f,t,d,"");toast("Transferred "+qf(q)+" to "+coName(t))}catch(e){toast("Couldn't transfer: "+((e&&(e.code||e.message))||""),"bad")}finally{S.coCtx=null}};
+
+/* ---- purchases: ask the company on save; fix a purchase entered under the wrong company ---- */
+function coPick(title,sub){return new Promise(res=>{modal(title,`${sub?`<p style="margin-top:0">${sub}</p>`:""}<div style="display:grid;gap:10px">${cos().map(c=>`<button class="card" data-pick-co="${esc(c.id)}" style="cursor:pointer;text-align:left;padding:14px;font:inherit;color:inherit;border:2px solid ${coColor(c.id)}"><b style="font-size:17px">${esc(c.name)}</b><br><small class="muted">GSTIN ${esc(c.gstin||"not set")}</small></button>`).join("")}</div>`,`<button class="btn" data-mclose>Go back</button>`,{nofocus:true});
+ modalClose=()=>res(null);for(const el of document.querySelectorAll("[data-pick-co]"))el.onclick=()=>{modalClose=null;closeModal();res(el.dataset.pickCo)}})}
+A.savepur=async()=>{if(!S.pur)return;let co=cos()[0].id;if(multi()){co=await coPick("This supplier bill is in the name of?","Check the company name printed on the supplier's bill.");if(!co)return}
+ S.pur.coId=co;S.coCtx=co;try{await savePur()}finally{S.coCtx=null}};
+{const _op=openPur;openPur=function(id){_op(id);const p=(S.raw.purchases||[]).find(x=>x.id===id);if(!p||!multi()||!S.admin||p.transfer)return;const f=document.querySelector("#modal .mfoot");if(f&&!f.querySelector("[data-a=purmove]"))f.insertAdjacentHTML("afterbegin",`<span style="margin-right:auto">${coTag(coOf(p))} <button class="btn s" data-a="purmove" data-id="${esc(p.id)}">Move to other company</button></span>`)}}
+A.purmove=async b=>{const p=(S.raw.purchases||[]).find(x=>x.id===b.dataset.id);if(!p)return;const others=cos().filter(c=>c.id!==coOf(p));const to=others.length===1?others[0].id:await coPick("Move to which company?");if(!to)return;
+ const filed=withCo(coOf(p),()=>gstFiledFor(p.date))||withCo(to,()=>gstFiledFor(p.date));
+ if(!(await ask(`Use this only if the supplier's bill is actually in ${coName(to)}'s name (a typing mistake). Purchase ${p.no} (bill ${p.billNo||"—"}) and its stock move from ${coName(coOf(p))} to ${coName(to)}.${filed?` GSTR-1/3B for ${filed} is already marked filed, so tell your accountant.`:""} If the stock really moved between companies, use Transfer on the stock page instead.`,"Move purchase")))return;
+ const log=[...(p.moveLog||[]),{from:coOf(p),to,at:Date.now(),by:S.uid||""}];try{await S.db.doc("purchases/"+p.id).update({coId:to,moveLog:log});closeModal();toast("Purchase moved to "+coName(to))}catch(e){toast("Couldn't move: "+((e&&(e.code||e.message))||""),"bad")}};
+
+/* ---- company field on money, expense, loan and stock-adjustment forms ---- */
+function coField(id,sel){if(!multi())return"";const cur=sel||(S.co&&S.co!=="all"?S.co:PRIM());return `<label class="f">Company<select id="${id}" style="font-weight:700">${cos().map(c=>`<option value="${esc(c.id)}" ${c.id===cur?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>`}
+function addCoField(fid){if(!multi())return;const f=document.querySelector("#modal .form");if(f&&!document.getElementById(fid))f.insertAdjacentHTML("afterbegin",coField(fid))}
+const withCoSave=(fid,fn)=>async(...a)=>{const el=document.getElementById(fid);S.coCtx=el?el.value:(multi()?(S.co!=="all"?S.co:PRIM()):null);try{return await fn(...a)}finally{S.coCtx=null}};
+A.paymodal=b=>payModal(b.dataset.id?{partyId:b.dataset.id}:{dir:b.dataset.v});
+A.recpay=b=>payModal({invoiceId:b.dataset.id,dir:"in"});
+{const _pm=payModal;payModal=function(opts){const keep=S.co;if(!multi())return _pm(opts);S.co="all";refilter();compute();try{_pm(opts);payExtras(opts)}finally{if(keep!=="all"){S.co=keep;refilter();compute()}}}}
+function payExtras(opts){const inv=$("#py_inv");
+ if(inv)for(const o of inv.options){const i=invById(o.value);if(i)o.textContent=`[${coShort(coOf(i))}] `+o.textContent}
+ const f=document.querySelector("#modal .form");const pre=opts&&opts.invoiceId?coOf(invById(opts.invoiceId)||{}):null;
+ if(f&&!$("#py_co"))f.insertAdjacentHTML("beforeend",coField("py_co",pre));
+ const sync=()=>{const i=inv&&inv.value&&invById(inv.value);const c=$("#py_co");if(!c)return;if(i){c.value=coOf(i);c.disabled=true}else c.disabled=false};if(inv){inv.addEventListener("change",sync);sync()}
+ const pt=$("#py_party")&&party($("#py_party").value);if(pt&&f){const L=(S.raw.invoices||[]).filter(i=>i.partyId===pt.id&&i.type==="sale"&&i.status!=="cancelled");const billed=r2(L.reduce((a,i)=>a+num(i.total),0));const due=r2(L.reduce((a,i)=>a+Math.max(0,invDue(i)),0));
+  if(L.length)f.insertAdjacentHTML("afterend",`<p class="small muted" style="margin:10px 0 0">${esc(pt.name)}: ${L.length} bills · billed ${inr(billed)} · paid ${inr(billed-due)} · <b>due ${inr(due)}</b> ${cos().map(c=>{const d=r2(L.filter(i=>coOf(i)===c.id).reduce((a,i)=>a+Math.max(0,invDue(i)),0));return d?`· ${esc(coShort(c.id))} ${inr(d)}`:""}).join(" ")}</p>`)}}
+{const _sp=A.savepay;A.savepay=async b=>{const iv=$("#py_inv")&&$("#py_inv").value;const i=iv&&invById(iv);const co=i?coOf(i):($("#py_co")?$("#py_co").value:null);
+ if(i){const d=withCo("all",()=>invDue(i));const a=r2($("#py_amt").value);if(a>d+0.01&&!(await ask(`${inr(a)} is more than the balance on ${i.no} (${inr(d)}). The extra ${inr(a-d)} stays as advance with ${coName(coOf(i))}. Continue?`,"Continue")))return}
+ S.coCtx=co;try{await _sp(b)}finally{S.coCtx=null}}}
+A.expmodal=()=>{expModal();addCoField("ex_co")};A.saveexp=withCoSave("ex_co",()=>saveExp());
+A.newentry=b=>{entryModal({type:b.dataset.v||"cap_in",led:b.dataset.id});addCoField("en_co")};
+{const _em=entryModal;entryModal=function(st){const keep=$("#en_co")&&$("#en_co").value;_em(st);addCoField("en_co");if(keep&&$("#en_co"))$("#en_co").value=keep}}
+A.saveentry=withCoSave("en_co",()=>saveEntry());
+{const _af=adjustForm;adjustForm=function(pid){_af(pid);addCoField("aj_co")}}
+{const _sa=A.saveadj;if(_sa)A.saveadj=withCoSave("aj_co",_sa)}
+A.comanage=()=>coForm();
+
+/* ---- one-time merge of the two companies' customer and product lists ---- */
+function mergePlan(){const pr=PRIM();const norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+ const P=S.raw.products||[],Pm=P.filter(p=>!p.coId||p.coId===pr),Po=P.filter(p=>p.coId&&p.coId!==pr);
+ const prod=Po.map(p=>{const m=Pm.find(x=>norm(x.name)===norm(p.name)&&norm(x.size)===norm(p.size));return{p,into:m||null}});
+ const C=(S.raw.parties||[]).filter(x=>!x.sister),Cm=C.filter(p=>!p.coId||p.coId===pr),Co=C.filter(p=>p.coId&&p.coId!==pr);
+ const part=Co.map(p=>{if(num(p.opening))return{p,into:null,why:"has its own opening balance"};const m=Cm.find(x=>x.type===p.type&&(p.gstin&&x.gstin?x.gstin.toUpperCase()===p.gstin.toUpperCase():norm(x.name)===norm(p.name)&&String(x.phone||"").replace(/\D/g,"").slice(-10)===String(p.phone||"").replace(/\D/g,"").slice(-10)));return{p,into:m||null}});
+ return{prod,part,need:Po.length+Co.length>0}}
+function mergeModal(){const M=mergePlan();const pm=M.prod.filter(x=>x.into).length,cm=M.part.filter(x=>x.into).length;
+ modal("Combine customer & product lists",`<p style="margin-top:0">From now on both companies share one customer list and one product list. Stock, bills and accounts stay separate for each company.</p>
+ <div class="kpis"><div class="kpi k-ok"><span>Products matched</span><b>${pm}</b><span class="muted">same name &amp; size</span></div><div class="kpi"><span>Products added as new</span><b>${M.prod.length-pm}</b></div><div class="kpi k-ok"><span>Customers/suppliers matched</span><b>${cm}</b><span class="muted">GSTIN or name + phone</span></div><div class="kpi"><span>Kept separate</span><b>${M.part.length-cm}</b></div></div>
+ ${M.prod.filter(x=>x.into).length||M.part.filter(x=>x.into).length?`<div class="scroll" style="max-height:220px"><table><thead><tr><th>${esc(coName(cos()[1]?cos()[1].id:""))} record</th><th>Joins</th></tr></thead><tbody>${[...M.prod,...M.part].filter(x=>x.into).map(x=>`<tr><td>${esc(x.p.name)} ${esc(x.p.size||"")}</td><td>${esc(x.into.name)} ${esc(x.into.size||"")}</td></tr>`).join("")}</tbody></table></div>`:""}
+ ${M.part.filter(x=>x.why).length?`<p class="small muted">${M.part.filter(x=>x.why).map(x=>esc(x.p.name)).join(", ")}: kept as separate entries because they have their own opening balance.</p>`:""}
+ <p class="small">A full backup file is downloaded first. Bills already issued are not changed.</p>`,
+ `<button class="btn" data-mclose>Later</button><button class="btn g" data-a="domerge">Download backup &amp; combine</button>`,{wide:true,nofocus:true})}
+A.domerge=async b=>{b.disabled=true;b.textContent="Working…";
+ try{if(S.offline)await saveFile("essence-before-merge-"+today()+".json",new Blob([window._localDump()],{type:"application/json"}));
+  const M=mergePlan();const pmap={},cmap={};for(const x of M.prod)if(x.into)pmap[x.p.id]=x.into.id;for(const x of M.part)if(x.into)cmap[x.p.id]=x.into.id;
+  const fixItems=L=>{let ch=false;const n=(L||[]).map(it=>pmap[it.pid]?(ch=true,{...it,pid:pmap[it.pid]}):it);return ch?n:null};
+  for(const i of S.raw.invoices||[]){const u={};const it=fixItems(i.items);if(it)u.items=it;if(cmap[i.partyId])u.partyId=cmap[i.partyId];if(Object.keys(u).length)await S.db.doc("invoices/"+i.id).update(u)}
+  for(const p of S.raw.purchases||[]){const u={};const it=fixItems(p.items);if(it)u.items=it;if(cmap[p.partyId])u.partyId=cmap[p.partyId];if(Object.keys(u).length)await S.db.doc("purchases/"+p.id).update(u)}
+  for(const a of S.raw.adjustments||[])if(pmap[a.pid])await S.db.doc("adjustments/"+a.id).update({pid:pmap[a.pid]});
+  for(const y of S.raw.payments||[])if(cmap[y.partyId])await S.db.doc("payments/"+y.id).update({partyId:cmap[y.partyId]});
+  for(const x of M.prod){if(x.into)await S.db.doc("products/"+x.p.id).delete();else await S.db.doc("products/"+x.p.id).update({coId:"",fromCo:x.p.coId})}
+  for(const x of M.part){if(x.into)await S.db.doc("parties/"+x.p.id).delete();else await S.db.doc("parties/"+x.p.id).update({coId:"",openCo:num(x.p.opening)?x.p.coId:(x.p.openCo||""),fromCo:x.p.coId})}
+  closeModal();toast("Lists combined. Stock and bills are unchanged.");render(true)}
+ catch(e){toast("Stopped: "+((e&&(e.code||e.message))||"error")+". Your backup file is in Downloads.","bad");b.disabled=false;b.textContent="Try again"}};
+{const _vd=vDash;vDash=()=>{const h=_vd();if(!multi()||!S.admin)return h;return mergePlan().need?h.replace('<div class="kpis">',`<div class="banner info">One-time step: combine both companies' customer and product lists into one shared list.<button class="btn s g" data-a="mergeopen">Review &amp; combine</button></div><div class="kpis">`):h}}
+A.mergeopen=()=>mergeModal();
+
+/* ---- navigation ---- */
+navOK=(function(o){return function(n){if(n[0]==="cocheck")return multi();return o(n)}})(navOK);
+{const k=NAV.findIndex(n=>n[0]==="invoices");if(k>=0&&!NAV.some(n=>n[0]==="today"))NAV.splice(k+1,0,["today","Today's bills","",""]);const c=NAV.find(n=>n[0]==="cocheck");if(c)c[1]="Stock to fix";}
+IC.today='<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8 14h3v3H8z"/>';
+{const _rr=render;render=function(...a){if(S.view==="today"&&S.status==="ok"){if(multi()&&S.co!=="all"){S.co="all";refilter();compute()}renderNav();const m=$("#main");const y=window.scrollY;m.innerHTML=vToday();if(a[0])window.scrollTo(0,y);if(typeof paint==="function")paint(m);return}return _rr.apply(this,a)}}
+{const _go=go;go=function(v,r){if(v==="today"){S.view="today";try{if(location.hash!=="#today")history[r?"replaceState":"pushState"](null,"","#today")}catch(e){}render();window.scrollTo(0,0);return}return _go(v,r)}}
+window.addEventListener("hashchange",()=>{if(location.hash==="#today"&&S.status==="ok"&&S.view!=="today")go("today",true)});
+
+
+/* ---- returns go to the company of the original bill; proforma validity setting ---- */
+{const _mr=A.mkreturn;A.mkreturn=b=>{const i=invById(b.dataset.id);_mr(b);if(i&&S.bill)S.bill.coId=coOf(i)}}
+{const _vs6=vSetup;vSetup=()=>_vs6()+`<div class="card" style="margin-top:14px"><h2>Proforma invoice</h2><div class="form"><label class="f">Valid for (days)<input id="pv_days" type="number" min="1" step="1" value="${propValid()}"></label></div><p class="small muted">Printed on every proforma: prices are based on that day's rates and may change. Shared by both companies.</p><button class="btn p" data-a="savepv">Save</button></div>`}
+A.savepv=async()=>{const n=Math.max(1,Math.floor(num($("#pv_days").value)));try{await S.db.doc("settings/main").set({...S.set,propValid:n,updatedAt:Date.now()});toast("Proforma validity: "+n+" days")}catch(e){toast("Couldn't save","bad")}};
+
+/* ================= v3.1: start day / end day, cash out with reason ================= */
+TXC.push("daylog");
+const dayOn=()=>!!S.set.dayTrack;
+const dlId=(co,d)=>(co+"_"+d).replace(/[^\w-]/g,"_");
+const dlGet=(co,d)=>(S.raw.daylog||[]).find(x=>x.id===dlId(co,d))||null;
+function lastClosed(co,before){return (S.raw.daylog||[]).filter(x=>coOf(x)===co&&x.date<before&&x.close&&!x.close.skipped).sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
+function openUnclosed(){const t=today();return (S.raw.daylog||[]).filter(x=>x.date<t&&x.open&&!x.close).sort((a,b)=>a.date.localeCompare(b.date))}
+function needStart(){if(!dayOn()||S.status!=="ok"||!S.loaded.has("daylog"))return false;const t=today();return openUnclosed().length>0||cos().some(c=>!(dlGet(c.id,t)||{}).open)}
+const cashMode=m=>acct(m)==="Cash";
+/* every cash movement of one company on one day, with a breakdown that always adds up to the cash book */
+function dayCash(co,d){return withCo(co,()=>{
+ const r={sales:0,refunds:0,recv:0,supp:0,exp:0,draw:0,bank:0,upi:0,credit:0,bills:0,outs:[]};
+ for(const i of S.d.invoices){if(i.status==="cancelled"||i.type==="quote"||i.date!==d)continue;if(i.type==="sale"&&!i.transfer){r.bills++;r.credit+=Math.max(0,num(i.total)-num(i.paid))}
+  if(!(num(i.paid)>0))continue;if(cashMode(i.mode)){if(i.type==="return")r.refunds+=num(i.paid);else r.sales+=num(i.paid)}else if(i.type==="sale")r.upi+=num(i.paid)}
+ for(const y of S.d.payments){if(y.status==="cancelled"||y.date!==d)continue;if(cashMode(y.mode)){if(y.dir==="in")r.recv+=num(y.amount);else r.supp+=num(y.amount)}else if(y.dir==="in")r.upi+=num(y.amount)}
+ for(const p of S.d.purchases){if(p.status==="cancelled"||p.date!==d||!(num(p.paid)>0))continue;if(cashMode(p.mode))r.supp+=num(p.paid)}
+ for(const x of S.d.expenses){if(x.status==="cancelled"||x.unpaid||(x.paidDate||x.date)!==d)continue;if(cashMode(x.paidMode||x.mode)){r.exp+=num(x.amount);r.outs.push({k:"Shop expense",l:x.category,why:x.note||x.payee||"",a:num(x.amount)})}}
+ for(const e of S.d.entries){if(e.status==="cancelled"||e.date!==d)continue;if(e.type==="draw"&&cashMode(e.mode)){r.draw+=num(e.amount);r.outs.push({k:"Owner drawings",l:"Drawings",why:e.note||"",a:num(e.amount)})}if(e.type==="contra")r.bank+=(e.dir==="wd"?-1:1)*num(e.amount)}
+ const total=r2(moneyMoves().filter(m=>m.acc==="Cash"&&m.date===d).reduce((a,m)=>a+m.amt,0));
+ const known=r2(r.sales-r.refunds+r.recv-r.supp-r.exp-r.draw-r.bank);r.other=r2(total-known);r.total=total;
+ for(const k of ["sales","refunds","recv","supp","exp","draw","bank","upi","credit"])r[k]=r2(r[k]);return r})}
+function stockSummary(co){const st=coStock()[co]||{};let items=0,qty=0,val=0,neg=[],low=0;for(const p of S.d.products){const q=num(st[p.id]);if(!q)continue;if(q>0){items++;qty+=q;val+=q*num(p.cost);if(q<=num(p.reorder))low++}else neg.push(pname(p)+" ("+qf(q)+")")}return{items,qty:r3(qty),val:r2(val),neg,low}}
+
+/* ---- Start day screen ---- */
+function vStartDay(){const t=today();const un=openUnclosed();
+ if(un.length){const x=un[0];return `<div class="center"><div class="card" style="max-width:560px"><h2>${esc(fd(x.date))} was not closed</h2><p class="muted" style="margin-top:0">${esc(coName(coOf(x)))} started that day but End day wasn't done. Count the cash for that day now, or skip it.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" data-a="dayendfor" data-v="${esc(x.date)}">Close ${esc(fd(x.date))} now</button><button class="btn" data-a="dayskip" data-v="${esc(x.date)}">Skip (mark "not counted")</button></div></div></div>`}
+ const L=cos().filter(c=>!(dlGet(c.id,t)||{}).open);
+ return `<div style="max-width:980px;margin:0 auto"><div class="top"><div><h1>Start the day</h1><div class="muted small">${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div></div></div>
+ ${L.length>1?`<label class="c" style="margin-bottom:12px;font-weight:600"><input type="checkbox" id="sd_same"> Same figures for both companies</label>`:""}
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">${L.map((c,k)=>{const prev=lastClosed(c.id,t);const pd=prev?num(prev.close.countDrawer):"";const pf=prev?num(prev.close.countFund):"";const ss=stockSummary(c.id);
+  return `<div class="card" style="border-top:4px solid ${coColor(c.id)}"><h2>${esc(c.name)}</h2><div class="small muted" style="margin:-6px 0 10px">${esc(c.gstin||"")}${prev?` · last closed ${fd(prev.date)}`:""}</div>
+  <div class="form"><label class="f">Cash in drawer (count now) ₹<input type="number" step="0.01" min="0" id="sd_d_${k}" data-sdk="${k}" data-prev="${pd}" value="${pd}"></label><label class="f">Change fund ₹<input type="number" step="0.01" min="0" id="sd_f_${k}" data-sdk="${k}" data-prev="${pf}" value="${pf}"></label></div>
+  <div id="sd_diff_${k}" class="small" style="margin:6px 0"></div><label class="f w" id="sd_nw_${k}" style="display:none">Reason for the difference<input id="sd_n_${k}" placeholder="e.g. took ₹200 for tea yesterday"></label>
+  <div style="background:var(--chip);border-radius:10px;padding:10px 12px;margin-top:10px"><b class="small">Stock in ${esc(coShort(c.id))}</b><div class="small" style="margin-top:4px">${ss.items} items · ${qf(ss.qty)} units${can("cost")?` · value ${inr(ss.val)}`:""}${ss.low?` · <span style="color:var(--warn)">${ss.low} low</span>`:""}</div>${ss.neg.length?`<div class="small" style="color:var(--bad);margin-top:4px">Below zero: ${esc(ss.neg.slice(0,4).join(", "))}${ss.neg.length>4?"…":""}</div>`:""}
+  <label class="c small" style="margin-top:8px"><input type="checkbox" id="sd_s_${k}"> Stock is correct</label></div><input type="hidden" id="sd_co_${k}" value="${esc(c.id)}"></div>`}).join("")}</div>
+ <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap"><button class="btn" data-go="stock" data-sdskip="1">Adjust stock first</button><button class="btn g" style="min-height:52px;font-size:17px;padding:0 28px" data-a="daystart">▶ Start day</button></div></div>`}
+function sdRefresh(){const n=cos().length;for(let k=0;k<n;k++){const d=$("#sd_d_"+k);if(!d)continue;const f=$("#sd_f_"+k);const pd=d.dataset.prev,pf=f.dataset.prev;if(pd===""&&pf===""){$("#sd_diff_"+k).innerHTML="";continue}
+ const dd=r2(num(d.value)-num(pd)),df=r2(num(f.value)-num(pf));const msg=[dd?`Drawer ${dd>0?"₹"+fmt(dd)+" more":"₹"+fmt(-dd)+" less"} than last close`:"",df?`Change fund ${df>0?"₹"+fmt(df)+" more":"₹"+fmt(-df)+" less"}`:""].filter(Boolean);
+ $("#sd_diff_"+k).innerHTML=msg.length?`<span class="tag w">${esc(msg.join(" · "))}</span>`:`<span class="tag ok">✓ Same as last close</span>`;$("#sd_nw_"+k).style.display=msg.length?"":"none"}}
+document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||t.dataset.sdk===undefined)return;if(t.dataset.sdk==="0"&&$("#sd_same")&&$("#sd_same").checked){const k=t.id.startsWith("sd_d_")?"d":"f";const o=$("#sd_"+k+"_1");if(o)o.value=t.value}sdRefresh()});
+document.addEventListener("change",e=>{if(e.target.id==="sd_same"&&e.target.checked){for(const k of ["d","f"]){const a=$("#sd_"+k+"_0"),b=$("#sd_"+k+"_1");if(a&&b)b.value=a.value}const s0=$("#sd_s_0"),s1=$("#sd_s_1");if(s0&&s1)s1.checked=s0.checked;sdRefresh()}});
+
+/* ---- End day screen ---- */
+S.f.dayend={d:""};
+function vDayEnd(){const d=S.f.dayend.d||today();const L=cos().filter(c=>(dlGet(c.id,d)||{}).open);
+ const hist=(S.raw.daylog||[]).filter(x=>x.close&&!x.close.skipped).sort((a,b)=>b.date.localeCompare(a.date)||coOf(a).localeCompare(coOf(b))).slice(0,40);
+ const row=(l,v)=>`<div class="trow"><span>${l}</span><span>${inr(Math.abs(v))}</span></div>`;
+ return `<div class="top"><div><h1>End of day · ${fd(d)}</h1><div class="muted small">Count the cash. The app shows what should be there from today's records.</div></div><div class="acts"><button class="btn o" data-a="cashout">💵 Cash out</button></div></div>
+ ${!dayOn()?`<div class="banner">Start/end of day tracking is off. Turn it on in Business setup.</div>`:""}
+ ${L.length?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">${L.map((c,k)=>{const g=dlGet(c.id,d);const o=g.open;const r=dayCash(c.id,d);const exp=r2(num(o.drawer)+r.total);const done=g.close;
+  return `<div class="card" style="border-top:4px solid ${coColor(c.id)}"><h2>${esc(c.name)}</h2>${done?`<div class="banner info" style="margin:0 0 10px">Closed at ${new Date(done.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}. You can close again to correct it.</div>`:""}
+  ${row("Opening cash in drawer",num(o.drawer))}${row("+ Cash sales",r.sales,"+ ")}${row("+ Cash received from customers",r.recv,"+ ")}${r.refunds?row("− Cash refunds",r.refunds,"− "):""}${row("− Shop expenses paid in cash",r.exp,"− ")}${row("− Paid to suppliers in cash",r.supp,"− ")}${row("− Owner drawings",r.draw,"− ")}${r.bank?row(r.bank>0?"− Deposited in bank":"+ Withdrawn from bank",r.bank,r.bank>0?"− ":"+ "):""}${r.other?row("± Other cash entries (loans, assets, income)",r.other,r.other<0?"− ":"+ "):""}
+  <hr><div class="trow" style="font-weight:800;font-size:16px"><span>Cash that should be in drawer</span><span>${inr(exp)}</span></div><div class="trow" style="font-weight:700"><span>Change fund that should be there</span><span>${inr(o.fund)}</span></div>
+  <div class="form" style="margin-top:10px"><label class="f">Cash counted in drawer ₹<input type="number" step="0.01" min="0" id="de_d_${k}" data-dek="${k}" data-exp="${exp}" value="${done?num(done.countDrawer):""}"></label><label class="f">Change fund counted ₹<input type="number" step="0.01" min="0" id="de_f_${k}" data-dek="${k}" data-exp="${num(o.fund)}" value="${done?num(done.countFund):num(o.fund)}"></label><label class="f w">Note<input id="de_n_${k}" value="${esc(done&&done.note||"")}" placeholder="optional, e.g. reason for difference"></label></div>
+  <div id="de_diff_${k}" style="margin:6px 0"></div><input type="hidden" id="de_co_${k}" value="${esc(c.id)}">
+  <div class="small muted" style="margin-top:8px">Not in drawer: UPI / card / bank received ${inr(r.upi)} · credit given ${inr(r.credit)} · ${r.bills} bills</div>
+  ${r.outs.length?`<div class="small" style="margin-top:8px"><b>Cash taken out today</b>${r.outs.map(x=>`<div class="trow"><span>${esc(x.k)} · ${esc(x.l)}${x.why?" · "+esc(x.why):""}</span><span>${inr(x.a)}</span></div>`).join("")}</div>`:""}</div>`}).join("")}</div>
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><button class="btn g" style="min-height:50px;font-size:16px" data-a="dayclose" data-v="${esc(d)}">✓ Close the day &amp; print</button></div>`:`<div class="card"><div class="empty">The day hasn't been started for ${fd(d)}.</div></div>`}
+ <div class="card" style="margin-top:16px"><h2>Day closings</h2>${hist.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Company</th><th class="r">Should be</th><th class="r">Counted</th><th class="r">Difference</th><th></th></tr></thead><tbody>${hist.map(x=>{const df=r2(num(x.close.countDrawer)-num(x.close.expDrawer));return `<tr><td>${fd(x.date)}</td><td>${coTag(coOf(x))} ${esc(coName(coOf(x)))}</td><td class="r">${inr(x.close.expDrawer)}</td><td class="r">${inr(x.close.countDrawer)}</td><td class="r" style="color:${Math.abs(df)<0.01?"var(--ok)":"var(--bad)"}">${Math.abs(df)<0.01?"✓":(df>0?"+":"−")+inr(Math.abs(df))}</td><td class="r"><button class="btn s" data-a="dayprint" data-v="${esc(x.id)}">🖨 Print</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">No closed days yet.</div>`}</div>`}
+function deRefresh(){for(let k=0;k<4;k++){const d=$("#de_d_"+k);if(!d)continue;const f=$("#de_f_"+k);const el=$("#de_diff_"+k);if(d.value===""){el.innerHTML="";continue}
+ const dd=r2(num(d.value)-num(d.dataset.exp)),df=r2(num(f.value)-num(f.dataset.exp));const p=[];p.push(Math.abs(dd)<0.01?`<span class="tag ok">✓ Drawer matches</span>`:`<span class="tag ${dd<0?"b":"w"}">Drawer ${dd<0?"short":"extra"} ${inr(Math.abs(dd))}</span>`);if(Math.abs(df)>=0.01)p.push(`<span class="tag w">Change fund ${df<0?"short":"extra"} ${inr(Math.abs(df))}</span>`);el.innerHTML=p.join(" ")}}
+document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.dek!==undefined)deRefresh()});
+
+/* ---- printing the day report: one page per company ---- */
+function dayReportHTML(x){const c=coById(coOf(x))||{};const cl=x.close,o=x.open,r=cl.fig||{};const ln=(l,v)=>`<tr><td>${l}</td><td style="text-align:right">${fmt(v)}</td></tr>`;const df=r2(num(cl.countDrawer)-num(cl.expDrawer)),ff=r2(num(cl.countFund)-num(o.fund));
+ return `<div class="pg" style="font:13px/1.45 Arial,sans-serif;color:#000;padding:8mm"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px"><div><b style="font-size:18px">${esc(c.name||"")}</b><br>${c.gstin?"<b>GSTIN: "+esc(c.gstin)+"</b>":""}</div><div style="text-align:right"><b style="font-size:15px">DAY CLOSING REPORT</b><br>${fd(x.date)}</div></div>
+ <table style="width:100%;border-collapse:collapse;margin-top:10px">${ln("Opening cash in drawer",o.drawer)}${ln("+ Cash sales",r.sales||0)}${ln("+ Cash received from customers",r.recv||0)}${ln("− Cash refunds",r.refunds||0)}${ln("− Shop expenses (cash)",r.exp||0)}${ln("− Paid to suppliers (cash)",r.supp||0)}${ln("− Owner drawings",r.draw||0)}${ln("− Deposited in bank (net)",r.bank||0)}${ln("± Other cash entries",r.other||0)}
+ <tr style="font-weight:700;border-top:1px solid #000"><td>Cash that should be in drawer</td><td style="text-align:right">${fmt(cl.expDrawer)}</td></tr><tr style="font-weight:700"><td>Cash counted</td><td style="text-align:right">${fmt(cl.countDrawer)}</td></tr><tr style="font-weight:700"><td>Difference</td><td style="text-align:right">${Math.abs(df)<0.01?"0.00 ✓":(df>0?"+":"−")+fmt(Math.abs(df))}</td></tr>
+ <tr><td style="padding-top:8px">Change fund: opening ${fmt(o.fund)} · counted</td><td style="text-align:right;padding-top:8px">${fmt(cl.countFund)}${Math.abs(ff)>=0.01?" ("+(ff>0?"+":"−")+fmt(Math.abs(ff))+")":""}</td></tr></table>
+ <p>Not in drawer: UPI / card / bank ${fmt(r.upi||0)} · credit given ${fmt(r.credit||0)} · bills ${r.bills||0}</p>
+ ${(r.outs||[]).length?`<b>Cash taken out</b><table style="width:100%;border-collapse:collapse">${r.outs.map(z=>`<tr><td>${esc(z.k)} · ${esc(z.l)}${z.why?" · "+esc(z.why):""}</td><td style="text-align:right">${fmt(z.a)}</td></tr>`).join("")}</table>`:""}
+ ${o.note?`<p>Morning note: ${esc(o.note)}</p>`:""}${cl.note?`<p>Closing note: ${esc(cl.note)}</p>`:""}
+ <p style="margin-top:30px;display:flex;justify-content:space-between"><span>Started ${o.at?new Date(o.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} · Closed ${new Date(cl.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}</span><span>Signature ____________</span></p></div>`}
+function printDay(list){const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}td{padding:3px 0;border-bottom:1px solid #eee}@page{size:A4;margin:8mm}</style></head><body>${list.map(dayReportHTML).join("")}</body></html>`;
+ let f=document.getElementById("prfr");if(f)f.remove();f=document.createElement("iframe");f.id="prfr";f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";document.body.appendChild(f);f.onload=()=>setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast("Printing isn't available here.","bad")}},150);f.srcdoc=html}
+
+/* ---- Cash out: owner drawings, shop expense, other ---- */
+function cashOutModal(){const ex=expCats().filter(c=>c.g!=="Tax");
+ modal("Cash out from drawer",`<div class="form">${coField("co_co")}<label class="f">What is it for?<select id="co_t"><option value="exp">Shop expense</option><option value="draw">Owner drawings (home / personal)</option><option value="other">Other</option></select></label>
+ <label class="f" id="co_catw">Expense ledger<select id="co_cat">${ex.map(c=>`<option ${/general/i.test(c.n)?"selected":""}>${esc(c.n)}</option>`).join("")}</select></label><label class="f">Amount ₹<input id="co_a" type="number" step="0.01" min="0"></label>
+ <label class="f w">Reason (required)<input id="co_r" placeholder="e.g. tea for staff, auto to Parrys, bought tape"></label></div><p class="small muted">Paid in cash today. It goes into the ledger and shows in today's End of day.</p>`,
+ `<button class="btn" data-mclose>Cancel</button><button class="btn o" data-a="cashoutsave">Save cash out</button>`);
+ $("#co_t").onchange=e=>{$("#co_catw").style.display=e.target.value==="exp"?"":"none"}}
+A.cashout=()=>cashOutModal();
+A.cashoutsave=async()=>{const t=$("#co_t").value,a=r2($("#co_a").value),why=($("#co_r").value||"").trim();if(a<=0){toast("Enter the amount.","bad");return}if(!why){toast("Enter the reason.","bad");return}
+ S.coCtx=$("#co_co")?$("#co_co").value:PRIM();
+ try{if(t==="draw")await S.db.collection("entries").doc().set({type:"draw",ledgerId:"",amount:a,interest:0,mode:"Cash",dir:"",date:today(),note:why,status:"active",createdBy:S.uid||"",createdAt:Date.now()});
+  else await S.db.collection("expenses").doc().set({category:t==="exp"?$("#co_cat").value:"Other",amount:a,mode:"Cash",unpaid:false,payee:"",date:today(),note:why,status:"active",createdBy:S.uid||"",createdAt:Date.now()});
+  closeModal();toast("Cash out saved: "+inr(a))}catch(e){toast("Couldn't save: "+((e&&(e.code||e.message))||""),"bad")}finally{S.coCtx=null}};
+
+/* ---- actions ---- */
+Object.assign(A,{
+ daystart:async()=>{const t=today();const n=cos().length;const recs=[];
+  for(let k=0;k<n;k++){const d=$("#sd_d_"+k);if(!d)continue;if(d.value===""||$("#sd_f_"+k).value===""){toast("Enter the cash in drawer and change fund for every company (0 if none).","bad");return}
+   recs.push({co:$("#sd_co_"+k).value,drawer:r2(d.value),fund:r2($("#sd_f_"+k).value),note:($("#sd_n_"+k)||{}).value||"",stockOk:!!($("#sd_s_"+k)||{}).checked})}
+  try{for(const x of recs)await S.db.doc("daylog/"+dlId(x.co,t)).set({coId:x.co,date:t,open:{drawer:x.drawer,fund:x.fund,note:x.note.trim(),stockOk:x.stockOk,at:Date.now(),by:S.uid||""}});toast("Day started. Have a good day!");S.view=S.view==="dayend"?"dash":S.view;render()}catch(e){toast("Couldn't save: "+((e&&(e.code||e.message))||""),"bad")}},
+ dayclose:async b=>{const d=b.dataset.v;const recs=[];for(let k=0;k<4;k++){const el=$("#de_d_"+k);if(!el)continue;if(el.value===""){toast("Type the cash counted for every company.","bad");el.focus();return}recs.push({co:$("#de_co_"+k).value,cd:r2(el.value),cf:r2($("#de_f_"+k).value),note:($("#de_n_"+k).value||"").trim()})}
+  const done=[];try{for(const x of recs){const g=dlGet(x.co,d);const r=dayCash(x.co,d);const expD=r2(num(g.open.drawer)+r.total);const v={...g,close:{expDrawer:expD,countDrawer:x.cd,countFund:x.cf,note:x.note,fig:r,at:Date.now(),by:S.uid||""}};delete v.id;await S.db.doc("daylog/"+g.id).set(v);done.push({...v,id:g.id})}
+   toast("Day closed for "+done.length+" compan"+(done.length>1?"ies":"y"));printDay(done)}catch(e){toast("Couldn't save: "+((e&&(e.code||e.message))||""),"bad")}},
+ dayprint:b=>{const x=(S.raw.daylog||[]).find(z=>z.id===b.dataset.v);if(x)printDay([x])},
+ dayendfor:b=>{S.f.dayend.d=b.dataset.v;S._dayendOverride=true;go("dayend")},
+ dayskip:async b=>{const d=b.dataset.v;if(!(await ask(`Mark ${fd(d)} as closed without counting the cash?`,"Skip")))return;for(const x of (S.raw.daylog||[]).filter(z=>z.date===d&&z.open&&!z.close)){const v={...x,close:{skipped:true,at:Date.now(),by:S.uid||""}};delete v.id;await S.db.doc("daylog/"+x.id).set(v)}render()},
+ daytrack:async b=>{const on=b.dataset.v==="1";if(!(await ask(on?"Turn on daily Start day / End day? The app will ask for the cash in drawer and change fund each morning.":"Stop tracking start and end of day? Past day closings stay saved.",on?"Turn on":"Turn off")))return;
+  try{await S.db.doc("settings/main").set({...S.set,dayTrack:on,updatedAt:Date.now()});toast(on?"Daily start/end is on":"Daily start/end is off");if(on)setTimeout(()=>go("dash"),200)}catch(e){toast("Couldn't save","bad")}}
+});
+/* show Start day before anything else; End day page */
+IC.dayend='<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
+{const _rd=render;render=function(...a){
+ if(S.status==="ok"&&needStart()&&S.view!=="setup"&&!(S.view==="dayend"&&S._dayendOverride)){renderNav();const m=$("#main");m.innerHTML=vStartDay();sdRefresh();if(typeof paint==="function")paint(m);return}
+ if(S.view==="dayend"&&S.status==="ok"){if(multi()&&S.co!=="all"){S.co="all";refilter();compute()}renderNav();const m=$("#main");const y=window.scrollY;m.innerHTML=vDayEnd();deRefresh();if(a[0])window.scrollTo(0,y);if(typeof paint==="function")paint(m);return}
+ S._dayendOverride=false;return _rd.apply(this,a)}}
+{const _go2=go;go=function(v,r){if(v==="dayend"){S.view="dayend";try{if(location.hash!=="#dayend")history[r?"replaceState":"pushState"](null,"","#dayend")}catch(e){}render();window.scrollTo(0,0);return}return _go2(v,r)}}
+window.addEventListener("hashchange",()=>{if(location.hash==="#dayend"&&S.status==="ok"&&S.view!=="dayend")go("dayend",true)});
+navOK=(function(o){return function(n){if(n[0]==="dayend")return dayOn();return o(n)}})(navOK);
+{const k=NAV.findIndex(n=>n[0]==="today");if(k>=0&&!NAV.some(n=>n[0]==="dayend"))NAV.splice(k+1,0,["dayend","End of day","",""])}
+/* dashboard card */
+{const _vd2=vDash;vDash=()=>{const h=_vd2();if(!dayOn())return h;const t=today();const st=cos().map(c=>{const g=dlGet(c.id,t);return `<span style="margin-right:14px">${coTag(c.id)} ${g&&g.close?"closed ✓":g&&g.open?"open since "+new Date(g.open.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"not started"}</span>`}).join("");
+ return h.replace('<div class="kpis">',`<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b>Today</b><span class="small">${st}</span><span style="margin-left:auto;display:flex;gap:8px"><button class="btn o" data-a="cashout">💵 Cash out</button><button class="btn p" data-go="dayend">End day</button></span></div><div class="kpis">`)}}
+/* setting */
+{const _vs7=vSetup;vSetup=()=>_vs7()+`<div class="card" style="margin-top:14px"><h2>Daily start &amp; end</h2><p class="small muted" style="margin-top:0">${dayOn()?"On. Each morning the app asks for the cash in drawer and change fund for each company; End of day shows what the cash should be.":"Off. Turn on to count the cash every morning and evening for each company."}</p>${dayOn()?`<button class="btn d" data-a="daytrack" data-v="0">Stop tracking</button>`:`<button class="btn g" data-a="daytrack" data-v="1">Track start and end of day</button>`}</div>`}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-sdskip]");if(g){S._dayendOverride=false;S._sdSkip=true}},true);
+{const _ns=needStart;needStart=function(){if(S._sdSkip&&S.view==="stock")return false;S._sdSkip=false;return _ns()}}
 
 if(!S.pur)newPur();
 init();
