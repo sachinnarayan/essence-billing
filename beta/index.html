@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="3.2.0">
+<meta name="app-version" content="3.3.0">
 <title>Essence Billing — TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +212,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.2</small></div>
+      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.3</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -1846,7 +1846,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Use the company buttons above to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="3.2.0";
+const APP_VERSION="3.3.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2748,12 +2748,66 @@ A.pselclear=()=>{S._psel.clear();render(true)};
 A.pseldel=async()=>{const ids=[...S._psel].filter(id=>prod(id));if(!ids.length)return;const used=usedPids();const free=ids.filter(id=>!used.has(id)),busy=ids.filter(id=>used.has(id));const nm=id=>pname(prod(id));
  modal("Delete products",`<p style="margin-top:0">${ids.length} selected.</p>
  ${free.length?`<p><b>${free.length} will be deleted</b> (never used in a bill, purchase or stock entry):<br><span class="small muted">${esc(free.slice(0,12).map(nm).join(", "))}${free.length>12?"…":""}</span></p>`:""}
- ${busy.length?`<p><b>${busy.length} can't be deleted</b> because old bills, purchases or stock entries use them. Deleting them would break those records and GST reports. They will be <b>hidden</b> instead: they disappear from billing search but history stays.<br><span class="small muted">${esc(busy.slice(0,12).map(nm).join(", "))}${busy.length>12?"…":""}</span></p>`:""}`,
+ ${busy.length?`<p><b>${busy.length} can't be deleted</b> because old bills, purchases or stock entries use them. Deleting them would break those records and GST reports. If they are duplicates, use <b>Merge into one</b> instead (their history moves to the product you keep). Otherwise they will be <b>hidden</b>: they disappear from billing search but history stays.<br><span class="small muted">${esc(busy.slice(0,12).map(nm).join(", "))}${busy.length>12?"…":""}</span></p>`:""}`,
  `<button class="btn" data-mclose>Go back</button><button class="btn d" id="pdgo">${free.length?"Delete "+free.length:""}${free.length&&busy.length?" & ":""}${busy.length?"Hide "+busy.length:""}</button>`,{nofocus:true});
  $("#pdgo").onclick=async()=>{const bt=$("#pdgo");bt.disabled=true;bt.textContent="Working…";let d=0,h=0,f=0;
   for(const id of free){try{await S.db.doc("products/"+id).delete();d++}catch(e){f++}}for(const id of busy){try{await S.db.doc("products/"+id).update({active:false,updatedAt:Date.now()});h++}catch(e){f++}}
   S._psel.clear();closeModal();toast([d?d+" deleted":"",h?h+" hidden":"",f?f+" failed":""].filter(Boolean).join(" · "),f?"bad":"");render(true)}};
 {const _rP=render;render=function(...a){_rP.apply(this,a);if(S.status==="ok"){decoratePur();decorateProd()}}}
+
+/* ================= v3.3: find & merge duplicate products ================= */
+const pkey=p=>String((p.name||"")+" "+(p.size||"")).toLowerCase().replace(/[^a-z0-9]/g,"");
+const pnum=p=>(String((p.name||"")+" "+(p.size||"")).match(/\d+/g)||[]).join("|");
+const pfirst=p=>String(p.name||"").toLowerCase().replace(/[^a-z]/g,"").slice(0,5);
+function prodUse(){const u={};const add=(id,k)=>{const o=u[id]||(u[id]={b:0,pu:0,a:0});o[k]++};for(const i of S.raw.invoices||[])for(const pid of new Set((i.items||[]).map(it=>it.pid)))add(pid,"b");for(const p of S.raw.purchases||[])for(const pid of new Set((p.items||[]).map(it=>it.pid)))add(pid,"pu");for(const a of S.raw.adjustments||[])add(a.pid,"a");return u}
+function dupGroups(){const P=S.d.products;const st=coStock();const use=prodUse();const tot=id=>cos().reduce((a,c)=>a+Math.abs(num((st[c.id]||{})[id])),0);
+ const score=p=>tot(p.id)*1000+((use[p.id]||{}).pu||0)*10+((use[p.id]||{}).b||0)+(p.price?0.5:0)+(p.active===false?-100000:0);
+ const byK={};for(const p of P){const k=pkey(p);if(k)(byK[k]||(byK[k]=[])).push(p)}
+ const exact=Object.values(byK).filter(g=>g.length>1);const inExact=new Set(exact.flat().map(p=>p.id));
+ const byS={};for(const p of P){if(inExact.has(p.id))continue;const k=pfirst(p)+"#"+pnum(p);if(pfirst(p).length>=4)(byS[k]||(byS[k]=[])).push(p)}
+ const similar=Object.values(byS).filter(g=>g.length>1);
+ const mk=(g,sure)=>{const s=[...g].sort((a,b)=>score(b)-score(a));return{sure,items:s,keep:s[0].id}};
+ return [...exact.map(g=>mk(g,true)),...similar.map(g=>mk(g,false))]}
+function prodLine(p,st,use){const u=use[p.id]||{};return `<b>${esc(p.name)}</b> ${esc(p.size||"")}${p.active===false?' <span class="tag">Hidden</span>':""}<br><small class="muted">${cos().map(c=>`${esc(coShort(c.id))} ${qf(num((st[c.id]||{})[p.id]))}`).join(" · ")} · ₹${fmt(p.price)} · HSN ${esc(p.hsn||"—")} · ${u.b||0} bills, ${u.pu||0} purchases</small>`}
+function dupModal(){const G=dupGroups();S._dup=G;const st=coStock();const use=prodUse();
+ if(!G.length){modal("Find duplicates",`<div class="empty">✓ No duplicate products found.</div><p class="small muted">If two products have very different names, tick both in the list and use <b>Merge into one</b>.</p>`,`<button class="btn" data-mclose>Close</button>`,{nofocus:true});return}
+ const sure=G.filter(g=>g.sure).length;
+ modal("Duplicate products",`<p style="margin-top:0"><b>${G.length} groups</b> found: ${sure} with the same name, ${G.length-sure} that look similar (not ticked, please check). In each group choose the copy to <b>keep</b>; the others are merged into it and deleted. All their bills, purchases and stock move to the kept product.</p>
+ <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn s" data-a="dupall" data-v="1">Tick all</button><button class="btn s" data-a="dupall" data-v="0">Untick all</button></div>
+ <div style="max-height:55vh;overflow:auto">${G.map((g,k)=>`<div class="card" style="margin-bottom:10px;padding:12px;${g.sure?"":"border-color:var(--warn)"}"><label class="c" style="font-weight:700;margin-bottom:6px"><input type="checkbox" class="dupg" data-g="${k}" ${g.sure?"checked":""}> Merge this group ${g.sure?"":`<span class="tag w">looks similar, check</span>`}</label>
+  ${g.items.map(p=>`<label class="c" style="align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)"><input type="radio" name="dupk${k}" value="${esc(p.id)}" ${p.id===g.keep?"checked":""} style="margin-top:4px"><span>${prodLine(p,st,use)}${p.id===g.keep?' <span class="tag ok">suggested keep</span>':""}</span></label>`).join("")}</div>`).join("")}</div>`,
+ `<button class="btn" data-mclose>Cancel</button><button class="btn g" data-a="dupgo">Merge ticked groups</button>`,{wide:true,nofocus:true})}
+async function mergeProducts(jobs,btn){/* jobs: [{keep, remove:[ids]}] */
+ const rm={};for(const j of jobs)for(const r of j.remove)if(r!==j.keep)rm[r]=j.keep;const ids=Object.keys(rm);if(!ids.length)return 0;
+ if(S.offline)await saveFile("essence-before-product-merge-"+today()+".json",new Blob([window._localDump()],{type:"application/json"}));
+ const fix=L=>{let ch=false;const n=(L||[]).map(it=>rm[it.pid]?(ch=true,{...it,pid:rm[it.pid]}):it);return ch?n:null};
+ let n=0;const step=t=>{if(btn)btn.textContent=t};
+ for(const i of S.raw.invoices||[]){const u={};const a=fix(i.items);if(a)u.items=a;const c=i.coCheck&&fix(i.coCheck);if(c)u.coCheck=c;if(Object.keys(u).length){await S.db.doc("invoices/"+i.id).update(u);step("Updating bills… "+(++n))}}
+ for(const p of S.raw.purchases||[]){const a=fix(p.items);if(a){await S.db.doc("purchases/"+p.id).update({items:a});step("Updating purchases… "+(++n))}}
+ for(const a of S.raw.adjustments||[])if(rm[a.pid]){await S.db.doc("adjustments/"+a.id).update({pid:rm[a.pid]});step("Updating stock entries… "+(++n))}
+ for(const j of jobs){const k=prod(j.keep);if(!k)continue;const fill={};for(const r of j.remove){const p=prod(r);if(!p||r===j.keep)continue;for(const f of ["hsn","gst","price","wprice","cost","mrp","unit","category","barcode","reorder"])if((k[f]===undefined||k[f]===""||k[f]===null||(typeof k[f]==="number"&&!k[f]))&&p[f]!==undefined&&p[f]!==""&&p[f]!==null&&fill[f]===undefined)fill[f]=p[f]}
+  if(k.active===false)fill.active=true;if(Object.keys(fill).length)await S.db.doc("products/"+k.id).update({...fill,updatedAt:Date.now()})}
+ for(const r of ids){await S.db.doc("products/"+r).delete();S._psel.delete(r)}
+ if(S.bill)for(const l of S.bill.lines)if(rm[l.pid])l.pid=rm[l.pid];if(S.pur)for(const l of S.pur.lines)if(rm[l.pid])l.pid=rm[l.pid];
+ return ids.length}
+Object.assign(A,{
+ dupfind:()=>dupModal(),
+ dupall:b=>{for(const c of document.querySelectorAll(".dupg"))c.checked=b.dataset.v==="1"},
+ dupgo:async b=>{const jobs=[];for(const c of document.querySelectorAll(".dupg:checked")){const k=+c.dataset.g;const g=S._dup[k];const keep=(document.querySelector(`input[name="dupk${k}"]:checked`)||{}).value||g.keep;jobs.push({keep,remove:g.items.map(p=>p.id).filter(id=>id!==keep)})}
+  if(!jobs.length){toast("Tick at least one group.","bad");return}const cnt=jobs.reduce((a,j)=>a+j.remove.length,0);
+  if(!(await ask(`Merge ${jobs.length} group(s)? ${cnt} duplicate product(s) will be merged into the kept ones and deleted. A backup file is downloaded first.`,"Merge")))return;
+  const bt=document.querySelector("[data-a=dupgo]");try{if(bt){bt.disabled=true}const d=await mergeProducts(jobs,bt);closeModal();toast(d+" duplicates merged. Stock and history are kept.");render(true)}catch(e){toast("Stopped: "+((e&&(e.code||e.message))||"error")+". The backup file is in Downloads.","bad")}},
+ pselmerge:()=>{const ids=[...S._psel].filter(id=>prod(id));if(ids.length<2){toast("Tick at least 2 products to merge.","bad");return}const st=coStock(),use=prodUse();
+  const best=[...ids].sort((a,b)=>cos().reduce((s,c)=>s+Math.abs(num((st[c.id]||{})[b]))-Math.abs(num((st[c.id]||{})[a])),0))[0];
+  modal("Merge into one product",`<p style="margin-top:0">Choose the product to <b>keep</b>. The others are merged into it and deleted; their bills, purchases and stock move to it.</p>${ids.map(id=>`<label class="c" style="align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><input type="radio" name="pmk" value="${esc(id)}" ${id===best?"checked":""} style="margin-top:4px"><span>${prodLine(prod(id),st,use)}</span></label>`).join("")}`,
+  `<button class="btn" data-mclose>Cancel</button><button class="btn g" data-a="pselmergego">Merge ${ids.length} into 1</button>`,{wide:true,nofocus:true})},
+ pselmergego:async b=>{const keep=(document.querySelector('input[name="pmk"]:checked')||{}).value;const ids=[...S._psel].filter(id=>prod(id));if(!keep)return;
+  if(!(await ask(`Merge ${ids.length-1} product(s) into "${pname(prod(keep))}"? A backup file is downloaded first.`,"Merge")))return;
+  try{const d=await mergeProducts([{keep,remove:ids.filter(x=>x!==keep)}]);S._psel.clear();closeModal();toast(d+" merged into "+pname(prod(keep)));render(true)}catch(e){toast("Stopped: "+((e&&(e.code||e.message))||"error"),"bad")}}
+});
+/* product page: always show "Find duplicates"; selection bar gets "Merge into one" */
+{const _dp=decorateProd;decorateProd=function(){_dp();if(S.view!=="stock"||S.f.prod.tab!=="items"||!can("products"))return;const bar=document.getElementById("pselbar");if(!bar)return;
+ const sel=S._psel.size;bar.innerHTML=`<div class="banner ${sel?"info":""}" style="margin-bottom:10px;${sel?"":"background:var(--card);border-left-color:var(--line);color:var(--ink)"}"><span>${sel?`<b>${sel} product${sel>1?"s":""} selected</b>`:`<span class="small muted">Tick products to merge or delete them.</span>`}</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s i" data-a="dupfind">🔍 Find duplicates</button>${sel?`<button class="btn s" data-a="pselclear">Clear</button>${sel>1?`<button class="btn s g" data-a="pselmerge">Merge into one</button>`:""}<button class="btn s d" data-a="pseldel">Delete selected</button>`:""}</span></div>`;if(typeof paint==="function")paint(bar)}}
 
 if(!S.pur)newPur();
 init();
