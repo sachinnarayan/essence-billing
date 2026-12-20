@@ -1699,7 +1699,7 @@ function coForm(){
 function coFormRender(){
  const L=S._coEdit;const f=(k,c,l,t)=>`<label class="f">${l}<input data-ce="${k}" data-ci="${esc(c.id)}" value="${esc(c[k]??"")}" ${t||""}></label>`;
  modal("Companies",`<p class="small muted" style="margin-top:0">One login, separate books. Each company has its own GSTIN, bill numbers, stock, accounts and GST returns. The first one is the primary company.</p>
- ${L.map((c,n)=>`<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>${n===0?"Primary company":"Company "+(n+1)}</b><span style="display:flex;gap:6px">${n>0?`<button class="btn s" data-a="coprim" data-v="${n}">Make primary</button>`:""}${L.length>1?`<button class="btn s d" data-a="corm" data-v="${esc(c.id)}">Remove company</button>`:""}</span></div><div class="form">
+ ${L.map((c,n)=>`<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>${n===0?"Primary company":"Company "+(n+1)}</b><span style="display:flex;gap:6px">${n>0?`<button class="btn s" data-a="coprim" data-v="${n}">Make primary</button>`:""}</span></div><div class="form">
  ${f("name",c,"Company name")}<label class="f w">Line below company name on bills<textarea data-ce="tagline" data-ci="${esc(c.id)}" rows="2" placeholder="e.g. Dealer in Aerated Water Requisites &amp; General Merchants">${esc(c.tagline||"")}</textarea></label>${f("short",c,"Short name (on bill chips)",'maxlength="6" placeholder="e.g. PS"')}${f("gstin",c,"GSTIN",'style="text-transform:uppercase"')}
  <label class="f">State<select data-ce="state" data-ci="${esc(c.id)}"><option value="">—</option>${STATES.map(s=>`<option value="${s[0]}" ${c.state===s[0]?"selected":""}>${s[1]}</option>`).join("")}</select></label>
  ${f("fssai",c,"Food licence (FSSAI) no.")}${f("prefix",c,"Bill number prefix",'placeholder="e.g. PS"')}${f("phone",c,"Phone")}${f("email",c,"Email")}<label class="f w">Bank details (printed on bills)<textarea data-ce="bank" data-ci="${esc(c.id)}" rows="3" placeholder="Bank name, A/c no, IFSC, branch">${esc(c.bank||"")}</textarea></label>${f("upi",c,"UPI ID")}
@@ -2820,6 +2820,18 @@ A.corm=async b=>{const id=b.dataset.v;const L=S._coEdit;const c=L.find(x=>x.id==
  if(!(await ask(`Remove "${c.name||"this company"}"? It has no bills or records. Press "Save companies" afterwards to confirm.`,"Remove")))return;
  S._coEdit=L.filter(x=>x.id!==id);coFormRender();toast("Removed from the list. Press Save companies to confirm.")};
 A.coback=()=>coFormRender();
+
+
+/* ---- remove company lives only in Business setup, with typed confirmation ---- */
+{const _vs8=vSetup;vSetup=()=>{const h=_vs8();if(!S.admin||!multi())return h;const id=S.co;const c=coById(id);if(!c)return h;const rec=coRecords(id);const parts=Object.entries(rec).map(([k,v])=>v+" "+k);
+ return h+`<div class="card" style="margin-top:14px;border:1.5px solid color-mix(in srgb,var(--bad) 40%,transparent)"><h2 style="color:var(--bad)">Remove this company</h2>
+ ${parts.length?`<p class="small" style="margin-top:0"><b>${esc(c.name)}</b> can't be removed because it has records: ${esc(parts.join(", "))}. GST and accounting records must be kept.</p>`:`<p class="small muted" style="margin-top:0"><b>${esc(c.name)}</b> has no bills or records, so it can be removed. Use this only if it was added by mistake.</p><button class="btn d" data-a="coremove" data-v="${esc(id)}">Remove ${esc(c.name)}</button>`}</div>`}}
+A.coremove=b=>{const id=b.dataset.v;const c=coById(id);if(!c)return;
+ modal("Remove company",`<p style="margin-top:0">This removes <b>${esc(c.name)}</b> from the app. It has no bills or records.</p><label class="f">Type the company name to confirm<input id="rmname" autocomplete="off" placeholder="${esc(c.name)}"></label>`,`<button class="btn" data-mclose>Cancel</button><button class="btn d" id="rmgo">Remove</button>`);
+ $("#rmgo").onclick=async()=>{if(($("#rmname").value||"").trim().toLowerCase()!==String(c.name).trim().toLowerCase()){toast("The name doesn't match.","bad");return}
+  if(Object.keys(coRecords(id)).length){toast("This company now has records and can't be removed.","bad");closeModal();return}
+  const L=cos().filter(x=>x.id!==id);if(!L.length){toast("At least one company is needed.","bad");return}const p=L[0];
+  try{await S.db.doc("settings/main").set({...S.set,companies:L,name:p.name,gstin:p.gstin||"",state:p.state||"",updatedAt:Date.now()});S.bookCo=null;try{if(localStorage.getItem(lastCoKey)===id)localStorage.removeItem(lastCoKey)}catch(e){}closeModal();toast(c.name+" removed");render()}catch(e){toast("Couldn't remove: "+((e&&(e.code||e.message))||""),"bad")}}};
 
 if(!S.pur)newPur();
 init();
