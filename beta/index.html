@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="3.3.0">
+<meta name="app-version" content="3.4.0">
 <title>Essence Billing — TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +212,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.3</small></div>
+      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.4</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -1699,7 +1699,7 @@ function coForm(){
 function coFormRender(){
  const L=S._coEdit;const f=(k,c,l,t)=>`<label class="f">${l}<input data-ce="${k}" data-ci="${esc(c.id)}" value="${esc(c[k]??"")}" ${t||""}></label>`;
  modal("Companies",`<p class="small muted" style="margin-top:0">One login, separate books. Each company has its own GSTIN, bill numbers, stock, accounts and GST returns. The first one is the primary company.</p>
- ${L.map((c,n)=>`<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>${n===0?"Primary company":"Company "+(n+1)}</b>${n>0?`<button class="btn s" data-a="coprim" data-v="${n}">Make primary</button>`:""}</div><div class="form">
+ ${L.map((c,n)=>`<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>${n===0?"Primary company":"Company "+(n+1)}</b><span style="display:flex;gap:6px">${n>0?`<button class="btn s" data-a="coprim" data-v="${n}">Make primary</button>`:""}${L.length>1?`<button class="btn s d" data-a="corm" data-v="${esc(c.id)}">Remove company</button>`:""}</span></div><div class="form">
  ${f("name",c,"Company name")}<label class="f w">Line below company name on bills<textarea data-ce="tagline" data-ci="${esc(c.id)}" rows="2" placeholder="e.g. Dealer in Aerated Water Requisites &amp; General Merchants">${esc(c.tagline||"")}</textarea></label>${f("short",c,"Short name (on bill chips)",'maxlength="6" placeholder="e.g. PS"')}${f("gstin",c,"GSTIN",'style="text-transform:uppercase"')}
  <label class="f">State<select data-ce="state" data-ci="${esc(c.id)}"><option value="">—</option>${STATES.map(s=>`<option value="${s[0]}" ${c.state===s[0]?"selected":""}>${s[1]}</option>`).join("")}</select></label>
  ${f("fssai",c,"Food licence (FSSAI) no.")}${f("prefix",c,"Bill number prefix",'placeholder="e.g. PS"')}${f("phone",c,"Phone")}${f("email",c,"Email")}<label class="f w">Bank details (printed on bills)<textarea data-ce="bank" data-ci="${esc(c.id)}" rows="3" placeholder="Bank name, A/c no, IFSC, branch">${esc(c.bank||"")}</textarea></label>${f("upi",c,"UPI ID")}
@@ -1846,7 +1846,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Use the company buttons above to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="3.3.0";
+const APP_VERSION="3.4.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2808,6 +2808,18 @@ Object.assign(A,{
 /* product page: always show "Find duplicates"; selection bar gets "Merge into one" */
 {const _dp=decorateProd;decorateProd=function(){_dp();if(S.view!=="stock"||S.f.prod.tab!=="items"||!can("products"))return;const bar=document.getElementById("pselbar");if(!bar)return;
  const sel=S._psel.size;bar.innerHTML=`<div class="banner ${sel?"info":""}" style="margin-bottom:10px;${sel?"":"background:var(--card);border-left-color:var(--line);color:var(--ink)"}"><span>${sel?`<b>${sel} product${sel>1?"s":""} selected</b>`:`<span class="small muted">Tick products to merge or delete them.</span>`}</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s i" data-a="dupfind">🔍 Find duplicates</button>${sel?`<button class="btn s" data-a="pselclear">Clear</button>${sel>1?`<button class="btn s g" data-a="pselmerge">Merge into one</button>`:""}<button class="btn s d" data-a="pseldel">Delete selected</button>`:""}</span></div>`;if(typeof paint==="function")paint(bar)}}
+
+
+/* ---- v3.4: remove a company (only when it has no records) ---- */
+function coRecords(id){const n={};const lab={invoices:"bills",purchases:"purchases",payments:"payments",expenses:"expenses",entries:"loan/owner entries",adjustments:"stock entries",daylog:"day closings",gstfilings:"GST filings",ledgers:"loan/asset accounts"};
+ for(const c of Object.keys(lab)){const k=(S.raw[c]||[]).filter(x=>coOf(x)===id).length;if(k)n[lab[c]]=k}return n}
+A.corm=async b=>{const id=b.dataset.v;const L=S._coEdit;const c=L.find(x=>x.id===id);if(!c)return;const saved=Array.isArray(S.set.companies)&&S.set.companies.some(x=>x.id===id);
+ if(!saved){S._coEdit=L.filter(x=>x.id!==id);coFormRender();return}
+ const rec=coRecords(id);const parts=Object.entries(rec).map(([k,v])=>v+" "+k);
+ if(parts.length){modal("Can't remove this company",`<p style="margin-top:0"><b>${esc(c.name||"This company")}</b> has records: ${esc(parts.join(", "))}.</p><p class="small muted">A company with bills or accounts can't be removed, because GST and accounting records must be kept. If it was added by mistake and has only test entries, delete or cancel those first.</p>`,`<button class="btn" data-a="coback">OK</button>`,{nofocus:true});return}
+ if(!(await ask(`Remove "${c.name||"this company"}"? It has no bills or records. Press "Save companies" afterwards to confirm.`,"Remove")))return;
+ S._coEdit=L.filter(x=>x.id!==id);coFormRender();toast("Removed from the list. Press Save companies to confirm.")};
+A.coback=()=>coFormRender();
 
 if(!S.pur)newPur();
 init();
