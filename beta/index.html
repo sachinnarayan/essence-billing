@@ -1,11 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="3.4.0">
+<meta name="app-version" content="3.4.2">
 <title>Essence Billing — TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +211,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.4</small></div>
+      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.4.2</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -1846,7 +1845,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Use the company buttons above to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="3.4.0";
+const APP_VERSION="3.4.2";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2748,7 +2747,7 @@ A.pselclear=()=>{S._psel.clear();render(true)};
 A.pseldel=async()=>{const ids=[...S._psel].filter(id=>prod(id));if(!ids.length)return;const used=usedPids();const free=ids.filter(id=>!used.has(id)),busy=ids.filter(id=>used.has(id));const nm=id=>pname(prod(id));
  modal("Delete products",`<p style="margin-top:0">${ids.length} selected.</p>
  ${free.length?`<p><b>${free.length} will be deleted</b> (never used in a bill, purchase or stock entry):<br><span class="small muted">${esc(free.slice(0,12).map(nm).join(", "))}${free.length>12?"…":""}</span></p>`:""}
- ${busy.length?`<p><b>${busy.length} can't be deleted</b> because old bills, purchases or stock entries use them. Deleting them would break those records and GST reports. If they are duplicates, use <b>Merge into one</b> instead (their history moves to the product you keep). Otherwise they will be <b>hidden</b>: they disappear from billing search but history stays.<br><span class="small muted">${esc(busy.slice(0,12).map(nm).join(", "))}${busy.length>12?"…":""}</span></p>`:""}`,
+ ${busy.length?`<p><b>${busy.length} can't be deleted</b> because old bills, purchases or stock entries use them. Deleting them would break those records and GST reports. Otherwise they will be <b>hidden</b>: they disappear from billing search but history stays.<br><span class="small muted">${esc(busy.slice(0,12).map(nm).join(", "))}${busy.length>12?"…":""}</span></p>`:""}`,
  `<button class="btn" data-mclose>Go back</button><button class="btn d" id="pdgo">${free.length?"Delete "+free.length:""}${free.length&&busy.length?" & ":""}${busy.length?"Hide "+busy.length:""}</button>`,{nofocus:true});
  $("#pdgo").onclick=async()=>{const bt=$("#pdgo");bt.disabled=true;bt.textContent="Working…";let d=0,h=0,f=0;
   for(const id of free){try{await S.db.doc("products/"+id).delete();d++}catch(e){f++}}for(const id of busy){try{await S.db.doc("products/"+id).update({active:false,updatedAt:Date.now()});h++}catch(e){f++}}
@@ -2807,7 +2806,7 @@ Object.assign(A,{
 });
 /* product page: always show "Find duplicates"; selection bar gets "Merge into one" */
 {const _dp=decorateProd;decorateProd=function(){_dp();if(S.view!=="stock"||S.f.prod.tab!=="items"||!can("products"))return;const bar=document.getElementById("pselbar");if(!bar)return;
- const sel=S._psel.size;bar.innerHTML=`<div class="banner ${sel?"info":""}" style="margin-bottom:10px;${sel?"":"background:var(--card);border-left-color:var(--line);color:var(--ink)"}"><span>${sel?`<b>${sel} product${sel>1?"s":""} selected</b>`:`<span class="small muted">Tick products to merge or delete them.</span>`}</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s i" data-a="dupfind">🔍 Find duplicates</button>${sel?`<button class="btn s" data-a="pselclear">Clear</button>${sel>1?`<button class="btn s g" data-a="pselmerge">Merge into one</button>`:""}<button class="btn s d" data-a="pseldel">Delete selected</button>`:""}</span></div>`;if(typeof paint==="function")paint(bar)}}
+ const sel=S._psel.size;bar.innerHTML=`<div class="banner ${sel?"info":""}" style="margin-bottom:10px;${sel?"":"background:var(--card);border-left-color:var(--line);color:var(--ink)"}"><span>${sel?`<b>${sel} product${sel>1?"s":""} selected</b>`:`<span class="small muted">Tick products to delete them.</span>`}</span><span style="display:flex;gap:8px;flex-wrap:wrap">${sel?`<button class="btn s" data-a="pselclear">Clear</button><button class="btn s d" data-a="pseldel">Delete selected</button>`:""}</span></div>`;if(typeof paint==="function")paint(bar)}}
 
 
 /* ---- v3.4: remove a company (only when it has no records) ---- */
