@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="3.5.0">
+<meta name="app-version" content="3.5.1">
 <title>Essence Billing — TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -211,7 +211,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.5</small></div>
+      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.5.1</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -1845,7 +1845,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Use the company buttons above to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="3.5.0";
+const APP_VERSION="3.5.1";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2984,6 +2984,33 @@ Object.assign(A,{
   const bt=document.querySelector("[data-a=pdupgo]");try{if(bt)bt.disabled=true;const d=await mergeParties(jobs,bt);closeModal();toast(d+" duplicates merged. History and balances are kept.");render(true)}catch(e){toast("Stopped: "+((e&&(e.code||e.message))||"error")+(S.offline?". The backup file is in Downloads.":""),"bad")}}
 });
 {const _vpa=vParties;vParties=function(){let h=_vpa();if(!can("parties"))return h;return h.replace('<div class="acts">',`<div class="acts"><button class="btn i" data-a="pdupfind">🔍 Find duplicates</button>`)}}
+
+/* ================= v3.5.1: complete Day book + "Add entry" on Accounts ================= */
+function dayRows(r){const E=[];const ok=x=>x.status!=="cancelled"&&inR(x.date,r);
+ for(const i of S.d.invoices)if(ok(i)&&i.type!=="quote"){const ret=i.type==="return";E.push({d:i.date,t:ret?"Credit note":"Sale",ref:i.no,who:i.party&&i.party.name,amt:num(i.total),inn:ret?0:num(i.paid),out:ret?num(i.paid):0,mode:num(i.paid)>0?i.mode:"Credit",a:"openinv",id:i.id,c:i.createdAt})}
+ for(const p of S.d.purchases)if(ok(p))E.push({d:p.date,t:"Purchase",ref:p.billNo||p.no,who:p.party&&p.party.name,amt:num(p.total),inn:0,out:num(p.paid),mode:num(p.paid)>0?p.mode:"Credit",a:"openpur",id:p.id,c:p.createdAt});
+ for(const y of S.d.payments)if(ok(y)){const inv=y.invoiceId&&S.d.invoices.find(i=>i.id===y.invoiceId);E.push({d:y.date,t:y.dir==="in"?"Receipt":"Payment",ref:(inv?inv.no:"")+(y.ref?(inv?" · ":"")+y.ref:""),who:((party(y.partyId)||{}).name||"")+(y.note?" · "+y.note:""),amt:num(y.amount),inn:y.dir==="in"?num(y.amount):0,out:y.dir==="in"?0:num(y.amount),mode:y.mode,del:can("payments")?"delpay":"",id:y.id,c:y.createdAt})}
+ for(const x of S.d.expenses)if(ok(x))E.push({d:x.date,t:"Expense · "+x.category,ref:"",who:[x.payee,x.note].filter(Boolean).join(" · "),amt:num(x.amount),inn:0,out:x.unpaid?0:num(x.amount),mode:x.unpaid?"Unpaid":(x.paidMode||x.mode),del:can("payments")?"delexp":"",id:x.id,c:x.createdAt});
+ const SG={cap_in:1,draw:-1,loan_in:1,loan_pay:-1,asset_buy:-1,asset_sell:1,inc:1,lgive:-1,lback:1};
+ for(const e of S.d.entries)if(ok(e)){const a=num(e.amount),it=num(e.interest);const L=S.d.ledgers.find(l=>l.id===e.ledgerId);const tot=a+((e.type==="loan_pay"||e.type==="lback")?it:0);
+  const lab=e.type==="contra"?(e.dir==="wd"?"Bank → cash (withdrawn)":"Cash → bank (deposited)"):e.type==="draw"?"Owner drawings":e.type==="cap_in"?"Owner money in":ET(e.type)[1];const sg=SG[e.type]||0;
+  E.push({d:e.date,t:lab,ref:"",who:[L&&L.name,e.note].filter(Boolean).join(" · "),amt:tot,inn:sg>0?tot:0,out:sg<0?tot:0,mode:e.type==="contra"?"Contra":e.type==="dep"?"—":e.mode,del:S.admin?"delentry":"",id:e.id,c:e.createdAt})}
+ return E.sort((a,b)=>b.d.localeCompare(a.d)||num(b.c)-num(a.c))}
+function dayBookBody(r){const E=dayRows(r);S._day=E.map(e=>[e.d,e.t,e.ref,e.who,e.amt,e.mode]);const s=k=>r2(E.reduce((a,e)=>a+num(e[k]),0));
+ const sum=f=>r2(E.filter(f).reduce((a,e)=>a+e.amt,0));const tin=s("inn"),tout=s("out");
+ return `<div class="kpis"><div class="kpi"><span>Sales</span><b>${inr(sum(e=>e.t==="Sale"))}</b></div><div class="kpi"><span>Purchases</span><b>${inr(sum(e=>e.t==="Purchase"))}</b></div><div class="kpi"><span>Money in</span><b style="color:var(--ok)">${inr(tin)}</b></div><div class="kpi"><span>Money out</span><b style="color:var(--bad)">${inr(tout)}</b></div><div class="kpi hi"><span>Net (in − out)</span><b>${inr(r2(tin-tout))}</b></div></div>
+ <div class="card">${E.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Ref</th><th>Party / note</th><th>Mode</th><th class="r">Amount</th><th class="r">Money in</th><th class="r">Money out</th><th></th></tr></thead><tbody>${E.slice(0,800).map(e=>`<tr${e.a?` class="click" data-a="${e.a}" data-id="${esc(e.id)}"`:""}><td>${fd(e.d)}</td><td>${esc(e.t)}</td><td>${esc(e.ref||"")}</td><td>${esc(e.who||"")}</td><td>${esc(e.mode||"")}</td><td class="r">${fmt(e.amt)}</td><td class="r" style="color:var(--ok)">${e.inn?fmt(e.inn):""}</td><td class="r" style="color:var(--bad)">${e.out?fmt(e.out):""}</td><td class="r" style="white-space:nowrap">${e.a?`<span class="small muted">Open ›</span>`:e.del?`<button class="btn s d" data-a="${e.del}" data-id="${esc(e.id)}">Cancel</button>`:""}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="6">Total</td><td class="r">${fmt(tin)}</td><td class="r">${fmt(tout)}</td><td></td></tr></tfoot></table></div>${E.length>800?`<div class="muted small">Showing the latest 800. Narrow the period to see more.</div>`:""}`:`<div class="empty">Nothing recorded in this period. Use <b>+ Add entry</b> to record money in or out.</div>`}</div>`}
+{const _va=vAcc;vAcc=function(){let h=_va();const f=S.f.acc;const tab=f.tab;
+ if(tab==="day"){const k=h.lastIndexOf('<div class="card">');if(k>0)h=h.slice(0,k)+dayBookBody(rangeOf(f.range,f.from,f.to))}
+ h=h.replace(`<button class="btn p" data-a="newentry">+ Add entry</button>`,"");
+ const add=(tab==="exp"&&can("payments")?`<button class="btn p" data-a="expmodal">+ Add expense</button>`:"")+`<button class="btn p" data-a="accadd">+ Add entry</button>`;
+ return h.replace('<button class="btn" data-a="accpack">',add+'<button class="btn" data-a="accpack">')}}
+A.accadd=()=>{const P=can("payments"),ad=S.admin;const opt=(a,v,ic,t,sub)=>`<button class="card" data-a="${a}" ${v?`data-v="${v}"`:""} style="cursor:pointer;text-align:left;padding:12px 14px;font:inherit;color:inherit"><b>${ic} ${t}</b><br><small class="muted">${sub}</small></button>`;
+ const L=[P&&opt("paymodal","in","⬇","Receive payment","Money from a customer"),P&&opt("paymodal","out","⬆","Pay supplier","Money paid to a supplier"),P&&opt("expmodal","","🧾","Add expense","Rent, salary, transport, tea…"),
+  ad&&opt("newentry","draw","🏠","Owner drawings","Owner took money for home / personal use"),ad&&opt("newentry","cap_in","💼","Owner money in","Owner put money into the business"),ad&&opt("newentry","contra","🏦","Cash ↔ Bank","Cash deposited in bank or withdrawn"),
+  ad&&opt("newentry","loan_in","📄","Loan, asset or other income","Loan taken / EMI, machine bought, interest received…")].filter(Boolean);
+ if(!L.length){toast("You don't have permission to add entries.","bad");return}
+ modal("Add entry",`<p style="margin-top:0">What do you want to record${multi()&&S.co!=="all"?` for <b>${esc(coName(S.co))}</b>`:""}?</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px">${L.join("")}</div>`,`<button class="btn" data-mclose>Close</button>`,{wide:true,nofocus:true})};
 
 if(!S.pur)newPur();
 init();
