@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="3.4.2">
+<meta name="app-version" content="3.5.0">
 <title>Essence Billing — TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -211,7 +211,7 @@ table{font-size:13px}
   <aside id="rail">
     <div class="brand">
       <svg id="brandlogo" width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="var(--acc)"/><path d="M50 22v54M34 78h32M24 34h52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 34l-9 20h18zM76 34l-9 20h18z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M13 54a11 6 0 0 0 22 0zM65 54a11 6 0 0 0 22 0z" fill="#fff"/><circle cx="50" cy="20" r="5" fill="#fff"/></svg>
-      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.4.2</small></div>
+      <div><b id="bizname">Essence Billing</b><small><b style="color:#d9822b">TEST VERSION</b> · v3.5</small></div>
     </div>
     <div id="cosw"></div>
     <nav id="nav"></nav>
@@ -226,7 +226,7 @@ table{font-size:13px}
 {
 /* ---------- constants ---------- */
 const STATES=[["01","Jammu & Kashmir"],["02","Himachal Pradesh"],["03","Punjab"],["04","Chandigarh"],["05","Uttarakhand"],["06","Haryana"],["07","Delhi"],["08","Rajasthan"],["09","Uttar Pradesh"],["10","Bihar"],["11","Sikkim"],["12","Arunachal Pradesh"],["13","Nagaland"],["14","Manipur"],["15","Mizoram"],["16","Tripura"],["17","Meghalaya"],["18","Assam"],["19","West Bengal"],["20","Jharkhand"],["21","Odisha"],["22","Chhattisgarh"],["23","Madhya Pradesh"],["24","Gujarat"],["26","Dadra & Nagar Haveli and Daman & Diu"],["27","Maharashtra"],["29","Karnataka"],["30","Goa"],["31","Lakshadweep"],["32","Kerala"],["33","Tamil Nadu"],["34","Puducherry"],["35","Andaman & Nicobar"],["36","Telangana"],["37","Andhra Pradesh"],["38","Ladakh"],["97","Other Territory"]];
-const PERMS=[["discount","Give discounts / change rates"],["quote","Make proformas & sales returns"],["cancel","Cancel bills"],["products","Add & edit products"],["stockAdj","Adjust stock (damage, opening…)"],["purchase","Enter purchases"],["parties","Add & edit customers / suppliers"],["payments","Record payments & expenses"],["reports","See reports & business totals"],["cost","See purchase cost & profit"],["editbill","Delete bills & purchases"]];
+const PERMS=[["discount","Give discounts / change rates"],["quote","Make proformas & sales returns"],["cancel","Cancel bills"],["products","Add & edit products"],["stockAdj","Adjust stock (damage, opening…)"],["purchase","Enter purchases"],["parties","Add & edit customers / suppliers"],["payments","Record payments & expenses"],["reports","See reports & business totals"],["cost","See purchase cost & profit"],["editbill","Edit & delete bills & purchases"]];
 const DEF_PERMS={parties:true,quote:true};
 const UNITS=["Bottle","Pcs","Pack","Jar","Box","Kg","g","L","ml"];
 const MODES=["Cash","UPI","Card","Bank","Cheque","Credit"];
@@ -616,7 +616,7 @@ async function saveBill(view){
  const b=S.bill;if(!b||S.saving)return;const s=ST();
  const lines=b.lines.filter(l=>num(l.qty)>0);
  if(!lines.length){toast("Add at least one item with quantity.","bad");return}
- const pt=party(b.partyId);const inter=isInter(pt);const t=calcDoc(lines,inter,s.roundOff!==false);
+ const pt=party(b.partyId);const inter=partyInter(b);const t=calcDoc(lines,inter,s.roundOff!==false);
  const paid=b.type==="quote"?0:b.mode==="Credit"?0:(b.paid===""?t.total:Math.min(num(b.paid),t.total));
  if(b.type==="sale"&&!pt&&paid<t.total-0.009){toast("Counter sales must be fully paid. Pick or add the customer to give credit.","bad");return}
  if(b.type==="sale"&&!s.allowNeg){
@@ -630,7 +630,7 @@ async function saveBill(view){
   const n=await nextNo(b.type,b.date);
   const pre=b.type==="quote"?"PI":b.type==="return"?"CN":(s.prefix||"INV");
   const doc={type:b.type,no:pre+"/"+fyOf(b.date)+"/"+pad(n,4),seq:n,fy:fyOf(b.date),date:b.date,partyId:pt?pt.id:"",
-   party:pt?{name:pt.name,gstin:pt.gstin||"",state:pt.state||"",phone:pt.phone||"",address:pt.address||""}:{name:b.cname?b.cname+" (counter sale)":COUNTER,gstin:"",state:"",phone:b.cphone||"",address:"",counter:true},
+   party:pt?{name:pt.name,gstin:pt.gstin||"",state:pt.state||"",phone:pt.phone||"",address:pt.address||""}:{name:b.cname?b.cname+" (counter sale)":COUNTER,gstin:"",state:b.cstate||"",phone:b.cphone||"",address:"",counter:true},
    inter,list:b.list,items:lines.map(l=>{const c=calcLine(l,inter);return{pid:l.pid,name:l.name,size:l.size,hsn:l.hsn,unit:l.unit,batch:l.batch||"",exp:l.exp||"",qty:r3(l.qty),rate:r2(l.rate),disc:r2(l.disc),gst:num(l.gst),incl:!!l.incl,cost:r2(l.cost),taxable:c.taxable,cgst:c.cgst,sgst:c.sgst,igst:c.igst,amt:c.amt}}),
    taxable:t.taxable,cgst:t.cgst,sgst:t.sgst,igst:t.igst,disc:t.disc,roundOff:t.round,total:t.total,paid:r2(paid),mode:b.type==="quote"?"":(paid>0?b.mode:"Credit"),notes:b.notes||"",ref:b.ref||"",status:"active",createdBy:S.uid||"",createdAt:Date.now()};
   const ref=S.db.collection("invoices").doc();await ref.set(doc);
@@ -1749,7 +1749,7 @@ async function saveBillMulti(view,orig){
  }
  const groups={};for(const l of lines){const co=coFor(l);(groups[co]||(groups[co]=[])).push(l)}
  const ids=Object.keys(groups);const B={...b,lines:b.lines};const created=[];
- const tot={};for(const co of ids){S.coCtx=co;tot[co]=calcDoc(groups[co],isInter(party(b.partyId)),ST().roundOff!==false).total;S.coCtx=null}
+ const tot={};for(const co of ids){S.coCtx=co;tot[co]=calcDoc(groups[co],partyInter(b),ST().roundOff!==false).total;S.coCtx=null}
  let left=b.mode==="Credit"?0:(b.paid===""?Infinity:num(b.paid));
  S._forceNeg=true;
  try{for(const co of ids){
@@ -1845,7 +1845,7 @@ A.savepur=async()=>{if(multi()&&!(S.pur&&S.pur.coId)){toast("Choose which compan
  const _vs=vSetup;vSetup=()=>(multi()?`<div class="banner info">These settings are for <b>${esc(coName(S.co!=="all"?S.co:cos()[0].id))}</b>. Use the company buttons above to edit the other one. GSTIN, FSSAI and bill prefix are under ⚙ Manage companies.</div>`:"")+_vs();}
 
 /* ================= v2.3: easier billing, icons, update notice, day-end ================= */
-const APP_VERSION="3.4.2";
+const APP_VERSION="3.5.0";
 const opn=p=>(!multi()||!S.co||S.co==="all"||S.co===(p.openCo||cos()[0].id))?num(p.opening):0;
 const COUNTER="Counter sale (Cash customer)";
 /* ---- icons & grouped sidebar ---- */
@@ -2408,7 +2408,7 @@ saveBillMulti=async function(view,orig){
   if(ch==="split"){const mv=new Map(mm.filter(m=>m.other).map(m=>[m.l.k,m.other]));const G={};for(const l of lines){const c=mv.get(l.k)||co;(G[c]||(G[c]=[])).push(l)}groups=[co,...cos().map(c=>c.id).filter(x=>x!==co)].filter(c=>G[c]).map(c=>[c,G[c]])}
   else flag=mm.map(m=>({pid:m.l.pid,name:m.l.name+(m.l.size?" "+m.l.size:""),qty:num(m.l.qty),other:m.other||"",have:m.have}))}
  /* money received now */
- const tot={};for(const [c,g] of groups){S.coCtx=c;tot[c]=calcDoc(g,isInter(party(B.partyId)),ST().roundOff!==false).total;S.coCtx=null}
+ const tot={};for(const [c,g] of groups){S.coCtx=c;tot[c]=calcDoc(g,partyInter(B),ST().roundOff!==false).total;S.coCtx=null}
  const grand=r2(Object.values(tot).reduce((a,x)=>a+x,0));let pays=groups.map(([c])=>B.mode==="Credit"?0:tot[c]);
  if(B.mode!=="Credit"&&B.paid!==""&&num(B.paid)<grand-0.009){if(groups.length>1){const v=await choosePaySplit(groups,tot,num(B.paid));if(!v)return;pays=v}else pays=[num(B.paid)]}
  const created=[];S._forceNeg=true;
@@ -2831,6 +2831,159 @@ A.coremove=b=>{const id=b.dataset.v;const c=coById(id);if(!c)return;
   if(Object.keys(coRecords(id)).length){toast("This company now has records and can't be removed.","bad");closeModal();return}
   const L=cos().filter(x=>x.id!==id);if(!L.length){toast("At least one company is needed.","bad");return}const p=L[0];
   try{await S.db.doc("settings/main").set({...S.set,companies:L,name:p.name,gstin:p.gstin||"",state:p.state||"",updatedAt:Date.now()});S.bookCo=null;try{if(localStorage.getItem(lastCoKey)===id)localStorage.removeItem(lastCoKey)}catch(e){}closeModal();toast(c.name+" removed");render()}catch(e){toast("Couldn't remove: "+((e&&(e.code||e.message))||""),"bad")}}};
+
+/* ================= v3.5: cash customer state, edit bills & purchases ================= */
+/* ---- cash customer state (CGST+SGST or IGST) ---- */
+function cashInter(b){const s=ST().state;return !!(b&&!b.partyId&&b.cstate&&s&&b.cstate!==s)}
+function partyInter(b){const pt=party(b.partyId);return pt?isInter(pt):cashInter(b)}
+{const _bi=billInter;billInter=function(){const b=S.bill;if(b&&!b.partyId){const p=S.coCtx;S.coCtx=b.coId||p;try{return cashInter(b)}finally{S.coCtx=p}}return _bi()}}
+{const _vb=vBill;vBill=function(){let h=_vb();const b=S.bill;if(!b)return h;const own=ST().state;
+ const sel=`<select data-cstate="1" title="Customer's state: another state gives an IGST bill" style="min-height:34px;font-size:14px;max-width:200px">${STATES.map(s=>`<option value="${s[0]}" ${(b.cstate||own)===s[0]?"selected":""}>${esc(s[1])}${s[0]===own?" (CGST+SGST)":" (IGST)"}</option>`).join("")}</select>`;
+ h=h.replace('inputmode="tel" style="min-height:34px;font-size:14px;max-width:160px">','inputmode="tel" style="min-height:34px;font-size:14px;max-width:160px">'+sel);
+ if(b.editId){h=h.replace(/<h1>[^<]*<\/h1>/,`<h1>Edit ${b.type==="quote"?"proforma":b.type==="return"?"credit note":"bill"} ${esc(b.editNo)}</h1>`).replace('<div class="billgrid',`<div class="banner warn" style="margin-bottom:12px"><span>✏ You are editing <b>${esc(b.editNo)}</b>${multi()?" ("+esc(coName(b.coId))+")":""}. The bill number and company stay the same. Stock, balance and GST update when you save.</span><button class="btn s" data-a="editstop">Stop editing</button></div><div class="billgrid`);
+  h=h.replace(/<div class="seg"[^>]*>(?:(?!<\/div>).)*data-a="btype"(?:(?!<\/div>).)*<\/div>/s,"")}
+ return h}}
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.cstate&&S.bill){S.bill.cstate=t.value;renderCart()}});
+{const _bc=billCoBar;billCoBar=function(){const b=S.bill;if(b&&b.editId&&multi())return `<div class="small muted" style="margin-bottom:10px">Billing company: ${coTag(b.coId)} <b>${esc(coName(b.coId))}</b> (can't change while editing)</div>`;return _bc()}}
+{const _abc=A.billco;A.billco=b=>{if(S.bill&&S.bill.editId)return;_abc(b)}}
+{const _abt=A.btype;A.btype=b=>{if(S.bill&&S.bill.editId)return;_abt(b)}}
+/* counter bills keep the chosen state on the saved bill (place of supply, GSTR-1) */
+{const _sb0=saveBill;saveBill=function(v){const b=S.bill;if(b&&b.editId)return saveEditBill(v);return _sb0(v)}}
+
+/* ---- edit a saved bill ---- */
+const editBy=()=>({at:Date.now(),by:S.uid||""});
+function canEditInv(i){return i&&can("editbill")&&i.status!=="cancelled"&&!i.transfer}
+A.editinv=async b=>{const i=invById(b.dataset.id);if(!i)return;
+ if(!can("editbill")){toast("You don't have permission to edit bills.","bad");return}
+ if(i.status==="cancelled"){toast("A cancelled bill can't be edited.","bad");return}
+ if(i.transfer){toast("Stock transfer bills can't be edited. Cancel it and record the transfer again.","bad");return}
+ if(i.type==="quote"&&i.convertedTo&&!(await ask(`This proforma was already converted to ${i.convertedTo}. Edit the proforma anyway? The tax invoice won't change.`,"Edit")))return;
+ const filed=withCo(coOf(i),()=>gstFiledFor(i.date));
+ if(filed&&i.type!=="quote"&&!(await ask(`GSTR-1 for ${filed} is already marked filed. If you edit ${i.no}, tell your accountant to show the change as an amendment in the next return.`,"Edit anyway")))return;
+ if(S.bill&&!S.bill.editId&&S.bill.lines.length&&!(await ask("The bill you are making now will be cleared. Continue?","Continue")))return;
+ closeModal();newBill(i.type);const pc=i.party||{};
+ Object.assign(S.bill,{partyId:i.partyId||"",list:i.list||"retail",date:i.date,paid:i.type==="quote"?"":String(r2(i.paid)),mode:i.mode&&i.mode!=="Credit"?i.mode:(num(i.paid)>0?"Cash":"Credit"),notes:i.notes||"",ref:i.ref||"",coId:coOf(i),coMode:"quick",
+  lines:(i.items||[]).map(it=>({...it,k:Math.random().toString(36).slice(2),coId:coOf(i)})),editId:i.id,editNo:i.no,
+  cname:!i.partyId&&pc.name&&pc.name!==COUNTER?String(pc.name).replace(/ \(counter sale\)$/,""):"",cphone:!i.partyId?pc.phone||"":"",cstate:!i.partyId?pc.state||"":""});
+ if(S.bill.mode==="Credit")S.bill.paid="";go("bill")};
+A.editstop=()=>{newBill("sale");render()};
+async function saveEditBill(view){const b=S.bill;if(S.saving)return;const o=invById(b.editId);if(!o){toast("The original bill was not found.","bad");return}
+ const co=coOf(o);const lines=b.lines.filter(l=>num(l.qty)>0);if(!lines.length){toast("Add at least one item with quantity.","bad");return}
+ if(fyOf(b.date)!==o.fy){toast(`The date must stay in the financial year ${o.fy}, because the bill number ${o.no} belongs to it.`,"bad");return}
+ const p0=S.coCtx;S.coCtx=co;
+ try{const s=ST();const pt=party(b.partyId);const inter=partyInter(b);const t=calcDoc(lines,inter,s.roundOff!==false);
+  let paid=b.type==="quote"?0:b.mode==="Credit"?0:(b.paid===""?t.total:num(b.paid));let extra=0;
+  if(paid>t.total+0.009){extra=r2(paid-t.total);paid=t.total}
+  if(b.type==="sale"&&!pt&&paid<t.total-0.009){toast("Counter sales must be fully paid. Pick or add the customer to give credit.","bad");return}
+  if(extra&&!pt&&!(await ask(`The new total is ${inr(t.total)}, but ${inr(paid+extra)} was received. Give back ${inr(extra)} to the customer.`,"OK, save")))return;
+  if(b.type==="sale"){const st=coStock()[co]||{};const old={};for(const it of o.items||[])old[it.pid]=(old[it.pid]||0)+num(it.qty);const nw={};for(const l of lines)nw[l.pid]=(nw[l.pid]||0)+num(l.qty);
+   const short=Object.keys(nw).filter(pid=>nw[pid]-num(old[pid])>num(st[pid])+1e-9).map(pid=>{const l=lines.find(x=>x.pid===pid);return l.name+(l.size?" "+l.size:"")});
+   if(short.length&&!(await ask(`Not enough stock in ${multi()?coShort(co):"stock"} for: ${short.join(", ")}. Save anyway? Stock goes below zero.`,"Save anyway")))return}
+  S.saving=true;
+  const party_=pt?{name:pt.name,gstin:pt.gstin||"",state:pt.state||"",phone:pt.phone||"",address:pt.address||""}:{name:b.cname?b.cname+" (counter sale)":COUNTER,gstin:"",state:b.cstate||"",phone:b.cphone||"",address:"",counter:true};
+  const u={date:b.date,partyId:pt?pt.id:"",party:party_,inter,list:b.list,
+   items:lines.map(l=>{const c=calcLine(l,inter);return{pid:l.pid,name:l.name,size:l.size,hsn:l.hsn,unit:l.unit,batch:l.batch||"",exp:l.batch?(l.exp||""):"",qty:r3(l.qty),rate:r2(l.rate),disc:r2(l.disc),gst:num(l.gst),incl:!!l.incl,cost:r2(l.cost),taxable:c.taxable,cgst:c.cgst,sgst:c.sgst,igst:c.igst,amt:c.amt}}),
+   taxable:t.taxable,cgst:t.cgst,sgst:t.sgst,igst:t.igst,disc:t.disc,roundOff:t.round,total:t.total,paid:r2(paid),mode:b.type==="quote"?"":(paid>0?b.mode:"Credit"),notes:b.notes||"",ref:b.ref||"",
+   editedAt:Date.now(),editedBy:S.uid||"",edits:[...(o.edits||[]),{...editBy(),oldTotal:num(o.total),newTotal:t.total}]};
+  if(o.type==="quote"&&o.date!==b.date)u.validTill=addDays(b.date,propValid());
+  await S.db.doc("invoices/"+o.id).update(u);
+  if(extra&&pt)await S.db.collection("payments").doc().set({dir:"in",partyId:pt.id,invoiceId:"",amount:extra,mode:o.mode&&o.mode!=="Credit"?o.mode:"Cash",date:today(),ref:"",note:`Extra paid on ${o.no} after edit (advance)`,status:"active",coId:co,createdBy:S.uid||"",createdAt:Date.now()});
+  toast(o.no+" updated"+(extra&&pt?`. ${inr(extra)} kept as advance for ${pt.name}`:""));
+  const done={...o,...u,id:o.id};newBill(o.type==="quote"?"quote":"sale");render();
+  if(view)billsReady([done]);
+ }catch(e){toast("Couldn't save: "+((e&&(e.message||e.code))||"error"),"bad")}
+ finally{S.coCtx=p0;S.saving=false}}
+statusTag=(function(o){return function(i){const t=o(i);return i&&i.editedAt?t+` <span class="tag" title="Edited ${new Date(i.editedAt).toLocaleString("en-IN")}">Edited</span>`:t}})(statusTag);
+/* Edit buttons: bill pop-up, Bills list, Today's bills */
+{const _oi=openInvoice;openInvoice=function(id,fb){_oi(id,fb);const i=invById(id)||fb;const f=document.querySelector("#modal .mfoot");if(!f||!canEditInv(i)||f.querySelector("[data-a=editinv]"))return;
+ f.insertAdjacentHTML("afterbegin",`<button class="btn i" data-a="editinv" data-id="${esc(i.id)}">✏ Edit</button>`);
+ if(i.edits&&i.edits.length){const m=document.querySelector("#modal .mbody")||document.querySelector("#modal");const last=i.edits[i.edits.length-1];m&&m.insertAdjacentHTML("beforeend",`<div class="small muted">Edited ${i.edits.length} time${i.edits.length>1?"s":""} · last by ${esc(nameOf(last.by))} on ${new Date(last.at).toLocaleString("en-IN")} (total was ${inr(last.oldTotal)})</div>`)}}}
+function decorateInvEdit(){if(!["invoices","today"].includes(S.view)||!can("editbill"))return;
+ for(const tr of document.querySelectorAll("#main tbody tr")){if(tr.querySelector("[data-a=editinv]"))continue;const btn=tr.querySelector("[data-a=delinv],[data-a=openinv].btn");const id=(btn&&btn.dataset.id)||tr.dataset.id;const i=id&&invById(id);if(!canEditInv(i))continue;
+  const cell=btn?btn.parentElement:null;if(cell)cell.insertAdjacentHTML("afterbegin",`<button class="btn s i" data-a="editinv" data-id="${esc(i.id)}">✏ Edit</button> `)}}
+{const _r=render;render=function(...a){const x=_r(...a);try{decorateInvEdit();decoratePurEdit()}catch(e){}return x}}
+
+/* ---- edit a saved purchase ---- */
+function canEditPur(p){return p&&can("editbill")&&p.status!=="cancelled"&&!p.transfer}
+A.editpur=async b=>{const p=(S.raw.purchases||[]).find(x=>x.id===b.dataset.id);if(!p)return;
+ if(!canEditPur(p)){toast(p.transfer?"Stock transfer purchases can't be edited.":p.status==="cancelled"?"A cancelled purchase can't be edited.":"You don't have permission to edit purchases.","bad");return}
+ const filed=withCo(coOf(p),()=>gstFiledFor(p.date));
+ if(filed&&!(await ask(`GST for ${filed} is already marked filed. If you edit ${p.no}, tell your accountant (input tax credit may change).`,"Edit anyway")))return;
+ closeModal();newPur();Object.assign(S.pur,{partyId:p.partyId,billNo:p.billNo||"",date:p.date,paid:String(r2(p.paid)),mode:p.mode&&p.mode!=="Credit"?p.mode:(num(p.paid)>0?"Cash":"Credit"),notes:p.notes||"",
+  lines:(p.items||[]).map(it=>({...it,batch:it.batch||"",exp:it.exp||"",k:Math.random().toString(36).slice(2)})),editId:p.id,editNo:p.no,editCo:coOf(p),coId:coOf(p)});
+ if(S.pur.mode==="Credit")S.pur.paid="";go("purchase")};
+A.editpurstop=()=>{newPur();go("purchases")};
+{const _vp=vPurchaseForm;vPurchaseForm=function(){const p=S.pur;let h=_vp();if(p&&p.editId){p.coId=p.editCo;
+ h=h.replace("<h1>New purchase</h1>",`<h1>Edit purchase ${esc(p.editNo)}</h1>`).replace('<div class="billgrid',`<div class="banner warn" style="margin-bottom:12px"><span>✏ You are editing <b>${esc(p.editNo)}</b>${multi()?" ("+esc(coName(p.editCo))+")":""}. The number and company stay the same. Stock and supplier balance update when you save.</span><button class="btn s" data-a="editpurstop">Stop editing</button></div><div class="billgrid`)}return h}}
+{const _sp=A.savepur;A.savepur=async b=>{if(S.pur&&S.pur.editId)return saveEditPur();return _sp(b)}}
+async function saveEditPur(){const p=S.pur;if(S.saving)return;const o=(S.raw.purchases||[]).find(x=>x.id===p.editId);if(!o){toast("The original purchase was not found.","bad");return}
+ const pt=party(p.partyId);if(!pt){toast("Choose a supplier.","bad");return}const lines=p.lines.filter(l=>num(l.qty)>0);if(!lines.length){toast("Add at least one item.","bad");return}
+ if(fyOf(p.date)!==o.fy){toast(`The date must stay in the financial year ${o.fy}, because the purchase number ${o.no} belongs to it.`,"bad");return}
+ const co=coOf(o);const p0=S.coCtx;S.coCtx=co;
+ try{const inter=isInter(pt);const t=calcDoc(lines.map(l=>({...l,incl:false,disc:0})),inter,false);
+  let paid=p.mode==="Credit"?0:(p.paid===""?t.total:num(p.paid));let extra=0;if(paid>t.total+0.009){extra=r2(paid-t.total);paid=t.total}
+  const st=coStock()[co]||{};const old={},nw={};for(const it of o.items||[])old[it.pid]=(old[it.pid]||0)+num(it.qty);for(const l of lines)nw[l.pid]=(nw[l.pid]||0)+num(l.qty);
+  const neg=Object.keys(old).filter(pid=>num(st[pid])-num(old[pid])+num(nw[pid])<-1e-9).map(pid=>{const it=(o.items||[]).find(x=>x.pid===pid);return it.name+(it.size?" "+it.size:"")});
+  if(neg.length&&!(await ask(`Some of this stock is already sold (${neg.join(", ")}). With the new quantity, stock goes below zero. Save anyway?`,"Save anyway")))return;
+  S.saving=true;
+  const u={date:p.date,billNo:p.billNo,partyId:pt.id,party:{name:pt.name,gstin:pt.gstin||"",state:pt.state||""},inter,
+   items:lines.map(l=>{const c=calcLine({...l,incl:false,disc:0},inter);return{pid:l.pid,name:l.name,size:l.size,hsn:l.hsn,batch:String(l.batch||"").trim(),exp:l.exp||"",qty:r3(l.qty),rate:r2(l.rate),gst:num(l.gst),taxable:c.taxable,cgst:c.cgst,sgst:c.sgst,igst:c.igst,amt:c.amt}}),
+   taxable:t.taxable,cgst:t.cgst,sgst:t.sgst,igst:t.igst,total:t.total,paid:r2(paid),mode:paid>0?p.mode:"Credit",notes:p.notes||"",
+   editedAt:Date.now(),editedBy:S.uid||"",edits:[...(o.edits||[]),{...editBy(),oldTotal:num(o.total),newTotal:t.total}]};
+  await S.db.doc("purchases/"+o.id).update(u);
+  if(extra)await S.db.collection("payments").doc().set({dir:"out",partyId:pt.id,invoiceId:"",amount:extra,mode:o.mode&&o.mode!=="Credit"?o.mode:"Cash",date:today(),ref:"",note:`Extra paid on ${o.no} after edit (advance)`,status:"active",coId:co,createdBy:S.uid||"",createdAt:Date.now()});
+  toast(o.no+" updated"+(extra?`. ${inr(extra)} kept as advance with ${pt.name}`:""));newPur();go("purchases");
+ }catch(e){toast("Couldn't save: "+((e&&(e.message||e.code))||"error"),"bad")}
+ finally{S.coCtx=p0;S.saving=false}}
+{const _op3=openPur;openPur=function(id){_op3(id);const p=(S.raw.purchases||[]).find(x=>x.id===id);const f=document.querySelector("#modal .mfoot");if(!f||!canEditPur(p)||f.querySelector("[data-a=editpur]"))return;f.insertAdjacentHTML("afterbegin",`<button class="btn i" data-a="editpur" data-id="${esc(p.id)}">✏ Edit</button>`)}}
+function decoratePurEdit(){if(S.view!=="purchases"||!can("editbill"))return;for(const tr of document.querySelectorAll('#main tr[data-a="openpur"]')){const cell=tr.querySelector("td.pact");if(!cell||cell.querySelector("[data-a=editpur]"))continue;const p=(S.raw.purchases||[]).find(x=>x.id===tr.dataset.id);if(!canEditPur(p))continue;cell.insertAdjacentHTML("afterbegin",`<button class="btn s i" data-a="editpur" data-id="${esc(p.id)}">✏ Edit</button> `)}}
+
+/* ================= v3.5: find & merge duplicate customers / suppliers (removable module) ================= */
+const PSTOP=/\b(m\/s|ms|the|and|store|stores|shop|traders?|agenc(y|ies)|enterprises?|mart|co|company)\b/g;
+const pnorm=n=>String(n||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const psoft=n=>String(n||"").toLowerCase().replace(/[^a-z0-9/ ]/g," ").replace(PSTOP," ").replace(/[^a-z0-9]/g,"");
+const pphone=p=>{const d=String(p.phone||"").replace(/\D/g,"");return d.length>=10?d.slice(-10):""};
+function partyUse(){const u={};const add=(id,k)=>{if(!id)return;const o=u[id]||(u[id]={b:0,pu:0,py:0});o[k]++};for(const i of S.raw.invoices||[])add(i.partyId,"b");for(const p of S.raw.purchases||[])add(p.partyId,"pu");for(const y of S.raw.payments||[])add(y.partyId,"py");return u}
+function pdupGroups(type){const P=(S.raw.parties||S.d.parties).filter(p=>p.type===type);const use=partyUse();
+ const par={};const f=x=>par[x]===x?x:(par[x]=f(par[x]));for(const p of P)par[p.id]=p.id;
+ const join=(a,b)=>{const ra=f(a),rb=f(b);if(ra!==rb)par[rb]=ra};
+ const by=(key,s)=>{const m={};for(const p of P){const k=key(p);if(!k)continue;if(m[k])join(m[k],p.id,s);else m[k]=p.id}};
+ by(p=>String(p.gstin||"").trim().toUpperCase().length===15?String(p.gstin).trim().toUpperCase():"",true);by(pphone,true);by(p=>pnorm(p.name),true);
+ by(p=>{const k=psoft(p.name);return k.length>=4?k:""},false);
+ const G={};for(const p of P)(G[f(p.id)]||(G[f(p.id)]=[])).push(p);
+ const score=p=>{const u=use[p.id]||{};return (u.b+u.pu+u.py||0)*10+["phone","gstin","state","address","email"].filter(k=>p[k]).length};
+ return Object.values(G).filter(g=>g.length>1).map(g=>{const s=[...g].sort((a,b)=>score(b)-score(a));
+  const ok=g.every(x=>g.some(y=>y!==x&&(pnorm(y.name)===pnorm(x.name)||(pphone(x)&&pphone(x)===pphone(y))||(x.gstin&&String(x.gstin).toUpperCase()===String(y.gstin||"").toUpperCase()))));
+  return{sure:ok,items:s,keep:s[0].id}}).sort((a,b)=>(b.sure-a.sure))}
+function partyLine(p,use){const u=use[p.id]||{};return `<b>${esc(p.name)}</b><br><small class="muted">${esc(p.phone||"no phone")} · GSTIN ${esc(p.gstin||"—")} · ${esc(p.state?stateName(p.state):"no state")} · ${u.b||0} bills, ${u.pu||0} purchases, ${u.py||0} payments · balance ${inr(num(S.bal[p.id]))}</small>`}
+function pdupModal(){const type=S.f.party.tab;const G=pdupGroups(type);S._pdup=G;const use=partyUse();const nm=type==="customer"?"customers":"suppliers";
+ if(!G.length){modal("Find duplicates",`<div class="empty">✓ No duplicate ${nm} found.</div>`,`<button class="btn" data-mclose>Close</button>`,{nofocus:true});return}
+ const sure=G.filter(g=>g.sure).length;
+ modal("Duplicate "+nm,`<p style="margin-top:0"><b>${G.length} groups</b> found: ${sure} with the same name, phone or GSTIN, ${G.length-sure} that look similar (not ticked, please check). In each group choose the one to <b>keep</b>. The others' bills, purchases, payments and balance move to it, then they are deleted. Old printed bills keep the name they were printed with.</p>
+ <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn s" data-a="pdupall" data-v="1">Tick all</button><button class="btn s" data-a="pdupall" data-v="0">Untick all</button></div>
+ <div style="max-height:55vh;overflow:auto">${G.map((g,k)=>`<div class="card" style="margin-bottom:10px;padding:12px;${g.sure?"":"border-color:var(--warn)"}"><label class="c" style="font-weight:700;margin-bottom:6px"><input type="checkbox" class="pdupg" data-g="${k}" ${g.sure?"checked":""}> Merge this group ${g.sure?"":`<span class="tag w">looks similar, check</span>`}</label>
+  ${g.items.map(p=>`<label class="c" style="align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)"><input type="radio" name="pdupk${k}" value="${esc(p.id)}" ${p.id===g.keep?"checked":""} style="margin-top:4px"><span>${partyLine(p,use)}${p.id===g.keep?' <span class="tag ok">suggested keep</span>':""}</span></label>`).join("")}</div>`).join("")}</div>`,
+ `<button class="btn" data-mclose>Cancel</button><button class="btn g" data-a="pdupgo">Merge ticked groups</button>`,{wide:true,nofocus:true})}
+async function mergeParties(jobs,btn){const rm={};for(const j of jobs)for(const r of j.remove)if(r!==j.keep)rm[r]=j.keep;const ids=Object.keys(rm);if(!ids.length)return 0;
+ if(S.offline)await saveFile("essence-before-party-merge-"+today()+".json",new Blob([window._localDump()],{type:"application/json"}));
+ let n=0;const step=t=>{if(btn)btn.textContent=t};
+ for(const c of ["invoices","purchases","payments"])for(const x of S.raw[c]||[])if(rm[x.partyId]){await S.db.doc(c+"/"+x.id).update({partyId:rm[x.partyId]});step("Updating records… "+(++n))}
+ const P=k=>(S.raw.parties||S.d.parties).find(x=>x.id===k);
+ for(const j of jobs){const k=P(j.keep);if(!k)continue;const fill={};let op=num(k.opening),opc=false;
+  for(const r of j.remove){const p=P(r);if(!p||r===j.keep)continue;for(const f of ["phone","gstin","state","email","address","city","creditLimit"])if(!k[f]&&p[f]&&fill[f]===undefined)fill[f]=p[f];if(num(p.opening)){op=r2(op+num(p.opening));opc=true}}
+  if(opc)fill.opening=op;if(Object.keys(fill).length)await S.db.doc("parties/"+k.id).update({...fill,updatedAt:Date.now()})}
+ for(const r of ids)await S.db.doc("parties/"+r).delete();
+ if(S.bill&&rm[S.bill.partyId])S.bill.partyId=rm[S.bill.partyId];if(S.pur&&rm[S.pur.partyId])S.pur.partyId=rm[S.pur.partyId];
+ return ids.length}
+Object.assign(A,{
+ pdupfind:()=>pdupModal(),
+ pdupall:b=>{for(const c of document.querySelectorAll(".pdupg"))c.checked=b.dataset.v==="1"},
+ pdupgo:async()=>{const jobs=[];for(const c of document.querySelectorAll(".pdupg:checked")){const k=+c.dataset.g;const g=S._pdup[k];const keep=(document.querySelector(`input[name="pdupk${k}"]:checked`)||{}).value||g.keep;jobs.push({keep,remove:g.items.map(p=>p.id).filter(id=>id!==keep)})}
+  if(!jobs.length){toast("Tick at least one group.","bad");return}const cnt=jobs.reduce((a,j)=>a+j.remove.length,0);
+  if(!(await ask(`Merge ${jobs.length} group(s)? ${cnt} duplicate(s) will be merged into the kept ones and deleted. Their bills, purchases, payments and balance move over.${S.offline?" A backup file is downloaded first.":""}`,"Merge")))return;
+  const bt=document.querySelector("[data-a=pdupgo]");try{if(bt)bt.disabled=true;const d=await mergeParties(jobs,bt);closeModal();toast(d+" duplicates merged. History and balances are kept.");render(true)}catch(e){toast("Stopped: "+((e&&(e.code||e.message))||"error")+(S.offline?". The backup file is in Downloads.":""),"bad")}}
+});
+{const _vpa=vParties;vParties=function(){let h=_vpa();if(!can("parties"))return h;return h.replace('<div class="acts">',`<div class="acts"><button class="btn i" data-a="pdupfind">🔍 Find duplicates</button>`)}}
 
 if(!S.pur)newPur();
 init();
